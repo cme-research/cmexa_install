@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.8.2](https://github.com/cme-research/cmexa_install/compare/jazzy-v0.8.1...jazzy-v0.8.2) (2026-12-06)
+
+
+### Bug Fixes
+
+* **docker:** install inject explicitly; keep test-only deps out of images ([1df1390](https://github.com/cme-research/cmexa_install/commit/1df1390f77d45b6dbfb8294c431c71d6f7735f38))
+* **docker:** install inject; image smoke test; lean images ([0f84728](https://github.com/cme-research/cmexa_install/commit/0f84728fc35c7ca6e6f06dc0d92112a5eb3eccb2))
+* **repos:** bump all sub-repos to their current jazzy HEAD ([d5f90db](https://github.com/cme-research/cmexa_install/commit/d5f90dba67298d62aa9bb429c6c39093e180d0f9))
+* **repos:** bump all sub-repos to their current jazzy HEAD ([b23f945](https://github.com/cme-research/cmexa_install/commit/b23f945346a7bfca7e47bc5412ac6e805678b77f))
+
 ## [0.8.1](https://github.com/cme-research/cmexa_install/compare/jazzy-v0.8.0...jazzy-v0.8.1) (2026-07-21)
 
 
