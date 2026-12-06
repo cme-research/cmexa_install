@@ -2,12 +2,12 @@ repositories:
   cmeresearch_bringup:
     type: git
     url: https://github.com/cme-research/cmeresearch_bringup.git
-    version: cdcba82acb94a1615ffd061c5b29e781957d51a0
+    version: 7bef9c38719ee0d5cd3969fb1b9ffbdfa67938df
   cmeresearch_msgs:
     type: git
     url: https://github.com/cme-research/cmeresearch_msgs.git
-    version: 109106a25ef6968b0dec9f7766726490176ea2c3
+    version: de638389f9e49a70dfdcbe4bd3723a20f660b146
   cmeresearch_environments:
     type: git
     url: https://github.com/cme-research/cmeresearch_environments.git
-    version: 8ca9ece2ef60f3f1c8775df7e8b12e43297e60b3
+    version: 4e03a5383deaa38ac3366097cfa8f22df7fb0cb7
