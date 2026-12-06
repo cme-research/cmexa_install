@@ -2,40 +2,40 @@ repositories:
   cmeresearch_bringup:
     type: git
     url: https://github.com/cme-research/cmeresearch_bringup.git
-    version: cdcba82acb94a1615ffd061c5b29e781957d51a0
+    version: 7bef9c38719ee0d5cd3969fb1b9ffbdfa67938df
   cmeresearch_description:
     type: git
     url: https://github.com/cme-research/cmeresearch_description.git
-    version: def717533b1548252deca75c28ae8fdc0a4369b8
+    version: 0c2eca2f2ab643174d6c4cdb3366d2a0e903e333
   cmeresearch_msgs:
     type: git
     url: https://github.com/cme-research/cmeresearch_msgs.git
-    version: 109106a25ef6968b0dec9f7766726490176ea2c3
+    version: de638389f9e49a70dfdcbe4bd3723a20f660b146
   cmeresearch_robot_state:
     type: git
     url: https://github.com/cme-research/cmeresearch_robot_state.git
-    version: b9466021a24ed4117d47e712d0dadbae89925382
+    version: 4f15480cb1ef30de6b3f0705a8ccf81957367a1a
   cmeresearch_stepper_driver:
     type: git
     url: https://github.com/cme-research/cmeresearch_stepper_driver.git
-    version: 58af79cf995b760ef84e400fd36b4ee2525e545b
+    version: 2140a338a63ace2e91c3143d9a64ee2e9bc1d00a
   cmexa_base:
     type: git
     url: https://github.com/cme-research/cmexa_base.git
-    version: afb76f9e902bf6589e1b33c791ea964439cbd46b
+    version: 93cab8498b0ddf955b7fbaf65c3cb037c1dcd9c2
   joy2twist:
     type: git
     url: https://github.com/cme-research/joy2twist.git
-    version: 7736fd8f80c3be8c9a02cf13db284ff873328b87
+    version: 7c6f3268ce5fb52929e6a5530d6121b522bd10c2
   ldlidar_stl_ros2:
     type: git
     url: https://github.com/cme-research/ldlidar_stl_ros2.git
-    version: 5acebe7c7dea671c21b7476ea8c2553f80feaa09
+    version: c9942ab32461a75bc3d7acce68cb39e8ba77e046
   mqtt_bridge:
     type: git
     url: https://github.com/cme-research/mqtt_bridge.git
-    version: a8a8dbe42a46dc8f7caa0b1f9761fee49c00c0c9
+    version: b4f762c01dd9f7e8ff41b8b93eb25343e125135c
   dual_laser_merger:
     type: git
     url: https://github.com/cme-research/dual_laser_merger.git
-    version: 44ccdcf30ec82fe5cca27f4b996eb81b2232c4ab
+    version: e336b0d102a4292cf8795f8972bdffaff8c0939b
