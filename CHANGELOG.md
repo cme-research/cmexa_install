@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.3](https://github.com/cme-research/cmexa_install/compare/jazzy-v0.8.2...jazzy-v0.8.3) (2026-12-07)
+
+
+### Bug Fixes
+
+* **deploy:** broker on localhost only, persistent webapp data ([d3c93f1](https://github.com/cme-research/cmexa_install/commit/d3c93f150e0ad220ced3f129050237ac2f1fc4d9))
+* **deploy:** broker on localhost only, persistent webapp data ([fede334](https://github.com/cme-research/cmexa_install/commit/fede334c4a6b44f03f584da28088b6d79b0cdd39))
+
 ## [0.8.2](https://github.com/cme-research/cmexa_install/compare/jazzy-v0.8.1...jazzy-v0.8.2) (2026-12-06)
 
 
