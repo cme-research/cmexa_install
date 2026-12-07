@@ -4,9 +4,15 @@ services:
     image: eclipse-mosquitto:latest
     container_name: mosquitto
     restart: unless-stopped
+    # Loopback only. The broker allows anonymous clients (bridge.conf), and
+    # everything that talks to it runs on this host with host networking
+    # (webapp, hardware/mqtt_bridge, reboot listener); the link to the fleet
+    # broker is the outbound bridge to 10.8.0.1. Published on 0.0.0.0, anyone
+    # on the LAN/VPN could publish cmd_vel or robot_cmd (reset an e-stop,
+    # reboot) directly, bypassing the webapp login. 9001 (websockets) had no
+    # listener and is dropped.
     ports:
-      - "1883:1883"
-      - "9001:9001"
+      - "127.0.0.1:1883:1883"
     volumes:
       - ./docker/mosquitto/bridge.conf:/mosquitto/config/mosquitto.conf:ro
       - mosquitto_data:/mosquitto/data
@@ -73,6 +79,11 @@ services:
       - COMPOSE_FILE=docker-compose.prod.yml
       - DOCKER_HOST=tcp://127.0.0.1:2375
       - CONFIG_AUDIT_LOG=${DEPLOY_DIR}/config-audit.log
+      # Persistent webapp state (SQLite DB with saved poses, generated
+      # SECRET_KEY) in the deploy dir, so it survives image updates and
+      # container recreation. Used by webapp images with DJANGO_DATA_DIR
+      # support; older images ignore it.
+      - DJANGO_DATA_DIR=${DEPLOY_DIR}/webapp-data
     volumes:
       # No raw docker socket here — the webapp reaches Docker only via the proxy.
       # Deploy dir mounted read-write at its own host path (config edits + Apply).
