@@ -4,3 +4,5 @@ robot.yaml
 .compose.env
 __pycache__/
 *.pyc
+# webapp state (SQLite DB, generated secret key)
+webapp-data/
