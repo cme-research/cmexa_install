@@ -19,8 +19,8 @@ ros:
   robot_env: house
 
 images:                        # image tags deploy.sh pins (or --version overrides)
-  robot_version: latest
-  webapp_version: latest       # 'latest'/empty -> same as robot_version
+  robot_version: jazzy-latest  # <distro>-latest | <distro>-<semver>; bare 'latest' is rejected by deploy.sh
+  webapp_version: jazzy-latest # empty -> same as robot_version
 
 host:                          # host-detected at provisioning (was in .env)
   input_gid: ""                # 'input' group GID for joystick access
@@ -56,11 +56,12 @@ map:
   origin_y: -10.0
 
 # ---- Diff-drive mini reference (swap the blocks above for these) --------------
-# identity: { robot: cmexamini, instance: cmexamini-001, name: "Mini #1" }
+# identity: { robot: cmexamini, instance: cmexamini-001, name: "Mini #1" }   # instance must stay cmexamini-001 (mqtt_bridge private_path)
 # ros:      { domain_id: 13, nav_launch: cmexamini_nav_mapping.launch.py, robot_env: house }
 # control:
 #   drive_type: diff
 #   limits: { max_linear_x: 0.3, max_linear_y: 0.0, max_angular_z: 1.0 }
+#   velocities: { forward: 0.2, backward: -0.2, left: 0.0, right: 0.0, rotate_cw: -0.5, rotate_ccw: 0.5 }
 #   motor_feedback_wheels: [front_right, rear_left]
 #   docker_log_container: cmexamini-hardware
 # map: { map_id: cmexamini_house }
