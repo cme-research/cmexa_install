@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.8.4](https://github.com/cme-research/cmexa_install/compare/jazzy-v0.8.3...jazzy-v0.8.4) (2026-12-08)
+
+
+### Bug Fixes
+
+* **config:** robot.example.yaml image tags deploy.sh accepts ([2402be3](https://github.com/cme-research/cmexa_install/commit/2402be3a24aa02ae1f24a8aef36b1db6c20bc9be))
+* **config:** robot.example.yaml image tags deploy.sh accepts ([b478847](https://github.com/cme-research/cmexa_install/commit/b47884753485b6cdc928e556a1b7f7ff9366f1f5))
+* **repos:** bump cmeresearch_bringup to 0a92fa4 ([7bee511](https://github.com/cme-research/cmexa_install/commit/7bee5118fa8ae8f5fb31679ee01779fb61ab8f23))
+* **repos:** bump cmeresearch_bringup to 0a92fa4 ([b9fb551](https://github.com/cme-research/cmexa_install/commit/b9fb551b36b8e623e4fc4922e8f460a257a4ca02))
+
 ## [0.8.3](https://github.com/cme-research/cmexa_install/compare/jazzy-v0.8.2...jazzy-v0.8.3) (2026-12-07)
 
 
