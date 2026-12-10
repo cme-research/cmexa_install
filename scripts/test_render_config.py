@@ -76,6 +76,14 @@ for domain in (None, "", -1, 102, "abc", True):
 for empty in ({}, {"host": None, "ros": None}):
     check(f"empty {empty!r}", len(rc.validate(empty)), 2)
 
+# --- nav is off unless ros.nav_enabled is true ---
+for value, want in ((True, "true"), (False, "false"), (None, "false")):
+    env = rc.resolve({"ros": {"nav_enabled": value}})
+    check(f"nav_enabled {value!r}", env["NAV_ENABLED"], want)
+check("nav_enabled absent", rc.resolve({})["NAV_ENABLED"], "false")
+bad_nav = {"host": {"input_gid": 102}, "ros": {"domain_id": 12, "nav_enabled": "maybe"}}
+check("bad nav_enabled", len(rc.validate(bad_nav)), 1)
+
 # --- an invalid config must not leave an env-file behind ---
 import subprocess  # noqa: E402
 with tempfile.TemporaryDirectory() as tmp:

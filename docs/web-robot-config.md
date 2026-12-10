@@ -65,6 +65,7 @@ identity:
 
 ros:
   domain_id: 13                # DDS domain (isolate robots on a shared subnet)
+  nav_enabled: true            # deploy.sh starts the nav container
   nav_launch: cmexamini_nav_mapping.launch.py   # mapping | localization
   robot_env: house
 
