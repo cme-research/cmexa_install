@@ -101,6 +101,33 @@ with tempfile.TemporaryDirectory() as tmp:
     check("emit valid", emit("host:\n  input_gid: 102\nros:\n  domain_id: 12\n"),
           (0, False, True))
 
+# --- robot.example.yaml: usable as is, and after swapping in the mini blocks ---
+import yaml  # noqa: E402
+with open(os.path.join(rc.REPO_ROOT, "robot.example.yaml")) as f:
+    example_text = f.read()
+example = yaml.safe_load(example_text)
+# setup.sh fills exactly this line with the host's GID.
+check("example gid placeholder", example_text.count('input_gid: ""'), 1)
+check("example problems", [p.split()[0] for p in rc.validate(example)], ["host.input_gid"])
+
+block = example_text.split("# ---- Diff-drive mini", 1)[1].split("\n#\n", 1)[1]
+mini = yaml.safe_load("\n".join(line[2:] for line in block.splitlines()))
+check("mini blocks", sorted(mini), ["control", "identity", "map", "ros"])
+for name in mini:
+    check(f"mini {name} keys", sorted(mini[name]), sorted(example[name]))
+for name in ("limits", "velocities"):
+    check(f"mini {name} keys", sorted(mini["control"][name]),
+          sorted(example["control"][name]))
+check("distinct domains", example["ros"]["domain_id"] != mini["ros"]["domain_id"], True)
+for cfg, robot in ((example, "cmexaiii"), ({**example, **mini}, "cmexamini")):
+    cfg = {**cfg, "host": {"input_gid": 102}}
+    check(f"{robot} example valid", rc.validate(cfg), [])
+    env = rc.resolve(cfg)
+    check(f"{robot} example robot", env["ROBOT"], robot)
+    check(f"{robot} example nav", env["LAUNCH_FILE"], cfg["ros"]["nav_launch"])
+    check(f"{robot} example container", cfg["control"]["docker_log_container"],
+          f"{env['ROBOT']}-hardware")
+
 if failures:
     print("FAIL:")
     for line in failures:
