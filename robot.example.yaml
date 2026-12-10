@@ -15,6 +15,7 @@ identity:
 
 ros:
   domain_id: 12                # DDS domain; give robots on one subnet distinct ids
+  nav_enabled: false           # true -> deploy.sh also starts the nav container
   nav_launch: cmexaiii_nav_mapping.launch.py   # mapping | localization
   robot_env: house
 

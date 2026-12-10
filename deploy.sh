@@ -39,14 +39,15 @@ VERSION_REGEX='^[a-z]+-(latest|[0-9]+(\.[0-9]+){0,2}(-[0-9A-Za-z.-]+)?|[0-9a-f]{
 usage() {
   cat <<EOF
 Usage: bash deploy.sh [--version <distro>-<tag>] [--webapp-version <distro>-<tag>]
-                      [--robot <name>] [--instance <name>] [--domain <id>] [--nav]
+                      [--robot <name>] [--instance <name>] [--domain <id>] [--nav|--no-nav]
 
 Config lives in robot.yaml (the single source of truth). The flags below edit it;
 omitting a flag keeps whatever robot.yaml already has. On a fresh host robot.yaml
 is seeded from robot.example.yaml (or migrated from a legacy .env).
 
-By default this deploys mosquitto, webapp, brickd and hardware only.
-Pass --nav to additionally start the navigation container.
+This deploys mosquitto, webapp, brickd and hardware, plus the navigation
+container if ros.nav_enabled is true in robot.yaml. --nav / --no-nav set it.
+Once robot.yaml is complete, 'bash deploy.sh' without arguments is enough.
 
 Identity (defaults preserve the production mecanum robot):
   --robot      robot type; selects launch/description/config + container names
@@ -81,7 +82,6 @@ validate_version() {
   fi
 }
 
-USE_NAV=false
 # Overrides collected from flags and applied to robot.yaml via render_config.
 SETS=()
 
@@ -92,7 +92,8 @@ while [[ $# -gt 0 ]]; do
     --robot)           SETS+=(--set "identity.robot=${2:-}");         shift 2 ;;
     --instance)        SETS+=(--set "identity.instance=${2:-}");      shift 2 ;;
     --domain)          SETS+=(--set "ros.domain_id=${2:-}");          shift 2 ;;
-    --nav)             USE_NAV=true;                                  shift ;;
+    --nav)             SETS+=(--set "ros.nav_enabled=true");          shift ;;
+    --no-nav)          SETS+=(--set "ros.nav_enabled=false");         shift ;;
     -h|--help)         usage; exit 0 ;;
     *) echo "Unknown argument: $1" >&2; usage >&2; exit 1 ;;
   esac
@@ -134,6 +135,7 @@ validate_version "ROBOT_VERSION"  "${ROBOT_VERSION:-}"
 validate_version "WEBAPP_VERSION" "${WEBAPP_VERSION:-}"
 
 COMPOSE_FILE="docker-compose.prod.yml"
+USE_NAV="${NAV_ENABLED}"
 
 PROFILE_ARGS=()
 if $USE_NAV; then
@@ -145,11 +147,11 @@ fi
 
 echo "==> Deploying ${ROBOT} stack (instance: ${ROBOT_INSTANCE}, domain: ${ROS_DOMAIN_ID}, robot: ${ROBOT_VERSION}, webapp: ${WEBAPP_VERSION}, nav: ${NAV_LABEL})"
 
-# If --nav is NOT set, stop any previously running nav container so we don't
+# If nav is disabled, stop any previously running nav container so we don't
 # leave a stale one behind from an earlier full deploy.
 if ! $USE_NAV; then
   if docker ps -a --format '{{.Names}}' | grep -qx "${ROBOT}-nav"; then
-    echo "==> --nav not set: stopping leftover nav container..."
+    echo "==> Nav disabled: stopping leftover nav container..."
     docker compose --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" --profile nav stop nav 2>/dev/null || true
     docker compose --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" --profile nav rm -f nav 2>/dev/null || true
   fi

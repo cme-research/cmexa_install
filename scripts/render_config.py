@@ -106,6 +106,8 @@ def resolve(cfg):
         "ROBOT_ENV": robot_env,
         "LAUNCH_FILE": nav_launch,
         "HARDWARE_LAUNCH_FILE": hardware_launch,
+        # Read by deploy.sh: start the nav container? Off unless switched on.
+        "NAV_ENABLED": "true" if ros.get("nav_enabled") is True else "false",
         "ROBOT_VERSION": robot_version,
         "WEBAPP_VERSION": webapp_version,
         "INPUT_GID": str(host.get("input_gid", "")),
@@ -145,6 +147,9 @@ def validate(cfg):
             f"ros.domain_id {state}. Every AGV on a network needs its own\n"
             "    (cmexaiii: 12, cmexamini: 13). Set it with deploy.sh --domain <id>\n"
             "    or in robot.yaml.")
+    nav = (cfg.get("ros") or {}).get("nav_enabled")
+    if nav not in (None, "") and not isinstance(nav, bool):
+        problems.append(f"ros.nav_enabled must be true or false, got {nav!r}.")
     return problems
 
 
@@ -230,7 +235,7 @@ def main():
     if args.emit_env:
         problems = validate(cfg)
         if problems:
-            raise SystemExit("ERROR: robot.yaml is incomplete, nothing was deployed:\n"
+            raise SystemExit("ERROR: robot.yaml is incomplete or invalid, nothing was deployed:\n"
                              + "\n".join(f"  - {p}" for p in problems))
         emit_env(env, args.emit_env)
 
