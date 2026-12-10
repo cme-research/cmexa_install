@@ -61,6 +61,38 @@ check("migrate domain", cfg["ros"]["domain_id"], 13)
 check("migrate gid", cfg["host"]["input_gid"], 995)
 check("migrate version", cfg["images"]["robot_version"], "jazzy-0.4.0")
 
+# --- a deploy needs input_gid and domain_id ---
+def problems(gid, domain):
+    return [p.split()[0] for p in rc.validate(
+        {"host": {"input_gid": gid}, "ros": {"domain_id": domain}})]
+
+
+for gid, domain in ((102, 12), ("102", "13"), (995, 0), (1, 101)):
+    check(f"valid {gid!r}/{domain!r}", problems(gid, domain), [])
+for gid in (None, "", 0, -1, "input", True):
+    check(f"bad gid {gid!r}", problems(gid, 12), ["host.input_gid"])
+for domain in (None, "", -1, 102, "abc", True):
+    check(f"bad domain {domain!r}", problems(102, domain), ["ros.domain_id"])
+for empty in ({}, {"host": None, "ros": None}):
+    check(f"empty {empty!r}", len(rc.validate(empty)), 2)
+
+# --- an invalid config must not leave an env-file behind ---
+import subprocess  # noqa: E402
+with tempfile.TemporaryDirectory() as tmp:
+    cfg_path, env_path = os.path.join(tmp, "robot.yaml"), os.path.join(tmp, "env")
+
+    def emit(text):
+        with open(cfg_path, "w") as out:
+            out.write(text)
+        run = subprocess.run([sys.executable, rc.__file__, "--config", cfg_path,
+                              "--emit-env", env_path], capture_output=True, text=True)
+        return run.returncode, "host.input_gid" in run.stderr, os.path.exists(env_path)
+
+    check("emit invalid", emit('host:\n  input_gid: ""\nros:\n  domain_id: 12\n'),
+          (1, True, False))
+    check("emit valid", emit("host:\n  input_gid: 102\nros:\n  domain_id: 12\n"),
+          (0, False, True))
+
 if failures:
     print("FAIL:")
     for line in failures:
