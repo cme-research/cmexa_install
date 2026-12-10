@@ -117,7 +117,7 @@ services:
     device_cgroup_rules:
       - 'c 189:* rmw'
     group_add:
-      - "${INPUT_GID}"
+      - "${INPUT_GID:?is empty - start the stack with deploy.sh, or set host.input_gid in robot.yaml}"
     environment:
       - ROBOT=${ROBOT:-cmexaiii}
       - ROBOT_ENV=${ROBOT_ENV:-house}
