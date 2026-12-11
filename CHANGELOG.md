@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.9.0](https://github.com/cme-research/cmexa_install/compare/jazzy-v0.8.4...jazzy-v0.9.0) (2026-12-11)
+
+
+### Neue Features
+
+* **config:** choose the saved map in robot.yaml ([e413bcf](https://github.com/cme-research/cmexa_install/commit/e413bcfbefab9fdd2f7a1cfab5160987fe611f42))
+* **config:** choose the saved map in robot.yaml ([f23a934](https://github.com/cme-research/cmexa_install/commit/f23a934a96b924a2fab9294d22bbbe5224a4cae4))
+* **deploy:** switch nav on or off in robot.yaml ([4886112](https://github.com/cme-research/cmexa_install/commit/4886112a532e3d53b5225cc67dd8b8359bfa8760))
+* **deploy:** switch nav on or off in robot.yaml ([64fba5b](https://github.com/cme-research/cmexa_install/commit/64fba5bb601686fa1ae48434a419f54bd8a1c2e4))
+* promote map saving, generic wheel topics and deploy checks to jazzy ([12f965c](https://github.com/cme-research/cmexa_install/commit/12f965c8bb76af65d9318c9d878fdace5d8e31c0))
+* **repos:** save and load maps ([3b9a079](https://github.com/cme-research/cmexa_install/commit/3b9a0791c6281a56911c449cf8dc687cca10ef82))
+* **repos:** save and load maps (bump bringup and stepper driver) ([e8cc76c](https://github.com/cme-research/cmexa_install/commit/e8cc76c0cb3d423dc68e420a839bd28bfa42222c))
+
+
+### Bug Fixes
+
+* **ci:** smoke test checks that wheel topics match across repos ([7d2f539](https://github.com/cme-research/cmexa_install/commit/7d2f5391130aee48018fb3aae73b9c04fad9293d))
+* **ci:** smoke test checks that wheel topics match across repos ([d881edb](https://github.com/cme-research/cmexa_install/commit/d881edb34dc081daef2c6c0d869ddca1354468d7))
+* **deploy:** stop when input_gid or domain_id is missing ([59c8170](https://github.com/cme-research/cmexa_install/commit/59c8170dc767964e406934ba39f218406f1a9bec))
+* **deploy:** stop when input_gid or domain_id is missing ([e2d528d](https://github.com/cme-research/cmexa_install/commit/e2d528d8bff37fe8810b4e9e6322634de336d870))
+* **repos:** bump cmeresearch_bringup and cmeresearch_description ([fa64c86](https://github.com/cme-research/cmexa_install/commit/fa64c8632bcb8a73b2c429151ef00d1f9b9c6405))
+* **repos:** bump cmeresearch_bringup and cmeresearch_description together ([ffa117b](https://github.com/cme-research/cmexa_install/commit/ffa117b5b164c7384a218d209240a0be76031c9c))
+
+
+### Dokumentation
+
+* **config:** bring robot.example.yaml up to date ([01e545c](https://github.com/cme-research/cmexa_install/commit/01e545ca5ce517cbd3f52cb7b66e344823e8664b))
+* **config:** bring robot.example.yaml up to date ([a7beb2b](https://github.com/cme-research/cmexa_install/commit/a7beb2bca0599c73c5398f22ae131b4b9e232698))
+
 ## [0.8.4](https://github.com/cme-research/cmexa_install/compare/jazzy-v0.8.3...jazzy-v0.8.4) (2026-12-08)
 
 
