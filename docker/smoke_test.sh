@@ -93,6 +93,36 @@ if [ "$TARGET" = hardware ]; then
     && pass "robot description for ${ROBOT:-cmexaiii} expands" \
     || { fail "xacro ${urdf}:"; sed 's/^/       /' /tmp/xacro.log | tail -5; }
 
+  # The wheel topics come from two repos: cmexa_base names them after the
+  # ros2_control component in cmeresearch_description, cmeresearch_bringup wires
+  # the stepper drivers to them. If only one of the two is bumped, the robot
+  # starts normally but no wheel ever gets a command.
+  for robot in cmexaiii cmexamini; do
+    xacro "$(ros2 pkg prefix --share cmeresearch_description)/urdf/$robot/robot.urdf.xacro" \
+        use_mock_hardware:=false > "/tmp/$robot.urdf" 2> /tmp/xacro.log \
+      && python3 - "/tmp/$robot.urdf" "$BRINGUP_SHARE/launch/${robot}_hardware.launch.py" \
+        > /tmp/wheels.log 2>&1 <<'PY' \
+      && pass "$robot: $(cat /tmp/wheels.log)" \
+      || { fail "$robot wheel topics:"; sed 's/^/       /' /tmp/xacro.log /tmp/wheels.log | tail -5; }
+import ast, sys
+import xml.etree.ElementTree as ET
+node = ET.parse(sys.argv[1]).find('ros2_control').get('name').lower()
+wheels = []
+for n in ast.walk(ast.parse(open(sys.argv[2]).read())):
+    if isinstance(n, ast.Tuple) and len(n.elts) == 2 and all(
+            isinstance(e, ast.Constant) for e in n.elts):
+        key, topic = (e.value for e in n.elts)
+        if key in ('drive_input', 'drive_output'):
+            wheels.append(topic)
+if not wheels:
+    sys.exit('no stepper driver remappings found')
+bad = [t for t in wheels if not t.startswith(f'/{node}/')]
+if bad:
+    sys.exit(f'cmexa_base uses /{node}/<wheel>/..., but the drivers are wired to {bad}')
+print(f'{len(wheels)} wheel topics match /{node}/')
+PY
+  done
+
   timeout 15 ros2 run cmeresearch_stepper_driver stepper_driver_node \
       --ros-args -p hw_simulation:=true > /tmp/stepper.log 2>&1
   if grep -qi "waiting for commands" /tmp/stepper.log; then

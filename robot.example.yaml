@@ -4,18 +4,25 @@
 # it (via scripts/render_config.py) into the generated compose env-file and the
 # mosquitto bridge.conf. Do not hand-edit those derived files or the old .env.
 #
-# Defaults target the production mecanum cmexaiii; the values below show the
-# diff-drive mini for reference.
+# The values below are for the mecanum cmexaiii. For the diff-drive cmexamini,
+# swap in the blocks at the end of this file.
+#
+# Check the fields marked CHECK on every robot. Once they are right,
+# "bash deploy.sh" without arguments is enough.
 schema_version: 1
 
 identity:
-  robot: cmexaiii              # robot type -> launch/description/config selection
-  instance: cmexaiii-001       # MQTT id -> cmeresearch/<instance>/... prefix
+  robot: cmexaiii              # CHECK: cmexaiii | cmexamini -> launch/description/config selection
+  instance: cmexaiii-001       # CHECK: MQTT id -> cmeresearch/<instance>/... prefix
   name: "CMEXA III"            # display name (webapp header)
 
 ros:
-  domain_id: 12                # DDS domain; give robots on one subnet distinct ids
-  nav_launch: cmexaiii_nav_mapping.launch.py   # mapping | localization
+  domain_id: 12                # CHECK: 0-101, different for every AGV (cmexaiii 12, cmexamini 13);
+                               # on a shared domain, driving one AGV can move the other
+  nav_enabled: false           # CHECK: true -> deploy.sh also starts the nav container
+  nav_launch: cmexaiii_nav_mapping.launch.py   # <robot>_nav_mapping | <robot>_nav_localization
+  nav_map: ""                  # saved map to load in localization; empty -> <robot>_house
+                               # (the webapp sets it when you load a map)
   robot_env: house
 
 images:                        # image tags deploy.sh pins (or --version overrides)
@@ -23,7 +30,9 @@ images:                        # image tags deploy.sh pins (or --version overrid
   webapp_version: jazzy-latest # empty -> same as robot_version
 
 host:                          # host-detected at provisioning (was in .env)
-  input_gid: ""                # 'input' group GID for joystick access
+  input_gid: ""                # CHECK: 'input' group ID for the joystick, differs per robot:
+                               #   getent group input | cut -d: -f3
+                               # filled in if deploy.sh creates robot.yaml; deploy stops if empty
 
 mqtt:
   broker_url: localhost
@@ -55,13 +64,41 @@ map:
   origin_x: -10.0
   origin_y: -10.0
 
-# ---- Diff-drive mini reference (swap the blocks above for these) --------------
-# identity: { robot: cmexamini, instance: cmexamini-001, name: "Mini #1" }   # instance must stay cmexamini-001 (mqtt_bridge private_path)
-# ros:      { domain_id: 13, nav_launch: cmexamini_nav_mapping.launch.py, robot_env: house }
+# ---- Diff-drive mini: replace the same blocks above with these ---------------
+# (instance must stay cmexamini-001: it is the mqtt_bridge private_path)
+#
+# identity:
+#   robot: cmexamini
+#   instance: cmexamini-001
+#   name: "CMEXA Mini"
+#
+# ros:
+#   domain_id: 13
+#   nav_enabled: false
+#   nav_launch: cmexamini_nav_mapping.launch.py
+#   nav_map: ""
+#   robot_env: house
+#
 # control:
 #   drive_type: diff
-#   limits: { max_linear_x: 0.3, max_linear_y: 0.0, max_angular_z: 1.0 }
-#   velocities: { forward: 0.2, backward: -0.2, left: 0.0, right: 0.0, rotate_cw: -0.5, rotate_ccw: 0.5 }
+#   limits:
+#     max_linear_x: 0.3
+#     max_linear_y: 0.0          # diff drive cannot strafe
+#     max_angular_z: 1.0
+#   velocities:
+#     forward: 0.2
+#     backward: -0.2
+#     left: 0.0
+#     right: 0.0
+#     rotate_cw: -0.5
+#     rotate_ccw: 0.5
 #   motor_feedback_wheels: [front_right, rear_left]
 #   docker_log_container: cmexamini-hardware
-# map: { map_id: cmexamini_house }
+#
+# map:
+#   map_id: cmexamini_house
+#   width: 20
+#   height: 20
+#   resolution: 0.05
+#   origin_x: -10.0
+#   origin_y: -10.0

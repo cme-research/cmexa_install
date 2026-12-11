@@ -117,7 +117,7 @@ services:
     device_cgroup_rules:
       - 'c 189:* rmw'
     group_add:
-      - "${INPUT_GID}"
+      - "${INPUT_GID:?is empty - start the stack with deploy.sh, or set host.input_gid in robot.yaml}"
     environment:
       - ROBOT=${ROBOT:-cmexaiii}
       - ROBOT_ENV=${ROBOT_ENV:-house}
@@ -147,6 +147,7 @@ services:
     environment:
       - ROBOT=${ROBOT:-cmexaiii}
       - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-12}
+      - NAV_MAP=${NAV_MAP:-}
     command: ros2 launch cmeresearch_bringup ${LAUNCH_FILE:-cmexaiii_nav_mapping.launch.py}
     volumes:
       - /robot/data/maps:/maps

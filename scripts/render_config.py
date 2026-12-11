@@ -18,6 +18,7 @@ Usage:
 """
 import argparse
 import os
+import re
 import sys
 
 try:
@@ -36,6 +37,10 @@ DEFAULTS = {
     "domain_id": 12,
     "robot_env": "house",
 }
+
+
+# Same rule as map_manager (cmeresearch_bringup): the name becomes a file name.
+MAP_NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
 
 
 def load(path):
@@ -106,10 +111,57 @@ def resolve(cfg):
         "ROBOT_ENV": robot_env,
         "LAUNCH_FILE": nav_launch,
         "HARDWARE_LAUNCH_FILE": hardware_launch,
+        # Saved map that localization mode loads from /robot/data/maps.
+        "NAV_MAP": str(ros.get("nav_map") or f"{robot}_house"),
+        # Read by deploy.sh: start the nav container? Off unless switched on.
+        "NAV_ENABLED": "true" if ros.get("nav_enabled") is True else "false",
         "ROBOT_VERSION": robot_version,
         "WEBAPP_VERSION": webapp_version,
         "INPUT_GID": str(host.get("input_gid", "")),
     }
+
+
+def _is_int_in(value, low, high):
+    """True for an int (or its string form) in [low, high]; bools don't count."""
+    if isinstance(value, bool):
+        return False
+    try:
+        return low <= int(str(value)) <= high
+    except ValueError:
+        return False
+
+
+def validate(cfg):
+    """Return the problems that must stop a deploy (empty list = OK).
+
+    Both fields otherwise fail late or silently: without input_gid Docker only
+    reports "empty group name", and without domain_id the robot lands on the
+    default domain, where another AGV's drive commands reach its wheels.
+    """
+    problems = []
+    gid = (cfg.get("host") or {}).get("input_gid")
+    if not _is_int_in(gid, 1, 2**32 - 2):
+        state = "is missing" if gid in (None, "") else f"must be a group ID, got {gid!r}"
+        problems.append(
+            f"host.input_gid {state}. Look it up on the robot with\n"
+            "      getent group input | cut -d: -f3\n"
+            "    and enter the number in robot.yaml.")
+    domain = (cfg.get("ros") or {}).get("domain_id")
+    if not _is_int_in(domain, 0, 101):
+        state = ("is missing" if domain in (None, "")
+                 else f"must be a number from 0 to 101, got {domain!r}")
+        problems.append(
+            f"ros.domain_id {state}. Every AGV on a network needs its own\n"
+            "    (cmexaiii: 12, cmexamini: 13). Set it with deploy.sh --domain <id>\n"
+            "    or in robot.yaml.")
+    nav = (cfg.get("ros") or {}).get("nav_enabled")
+    if nav not in (None, "") and not isinstance(nav, bool):
+        problems.append(f"ros.nav_enabled must be true or false, got {nav!r}.")
+    nav_map = (cfg.get("ros") or {}).get("nav_map")
+    if nav_map not in (None, "") and not MAP_NAME_RE.fullmatch(str(nav_map)):
+        problems.append(
+            f"ros.nav_map may only contain letters, digits, - and _, got {nav_map!r}.")
+    return problems
 
 
 def emit_env(env, path):
@@ -189,7 +241,13 @@ def main():
 
     env = resolve(cfg)
 
+    # After --write, so there is a robot.yaml to fix; before anything the stack
+    # would be started from.
     if args.emit_env:
+        problems = validate(cfg)
+        if problems:
+            raise SystemExit("ERROR: robot.yaml is incomplete or invalid, nothing was deployed:\n"
+                             + "\n".join(f"  - {p}" for p in problems))
         emit_env(env, args.emit_env)
 
     if args.render_bridge:

@@ -61,6 +61,82 @@ check("migrate domain", cfg["ros"]["domain_id"], 13)
 check("migrate gid", cfg["host"]["input_gid"], 995)
 check("migrate version", cfg["images"]["robot_version"], "jazzy-0.4.0")
 
+# --- a deploy needs input_gid and domain_id ---
+def problems(gid, domain):
+    return [p.split()[0] for p in rc.validate(
+        {"host": {"input_gid": gid}, "ros": {"domain_id": domain}})]
+
+
+for gid, domain in ((102, 12), ("102", "13"), (995, 0), (1, 101)):
+    check(f"valid {gid!r}/{domain!r}", problems(gid, domain), [])
+for gid in (None, "", 0, -1, "input", True):
+    check(f"bad gid {gid!r}", problems(gid, 12), ["host.input_gid"])
+for domain in (None, "", -1, 102, "abc", True):
+    check(f"bad domain {domain!r}", problems(102, domain), ["ros.domain_id"])
+for empty in ({}, {"host": None, "ros": None}):
+    check(f"empty {empty!r}", len(rc.validate(empty)), 2)
+
+# --- nav is off unless ros.nav_enabled is true ---
+for value, want in ((True, "true"), (False, "false"), (None, "false")):
+    env = rc.resolve({"ros": {"nav_enabled": value}})
+    check(f"nav_enabled {value!r}", env["NAV_ENABLED"], want)
+check("nav_enabled absent", rc.resolve({})["NAV_ENABLED"], "false")
+bad_nav = {"host": {"input_gid": 102}, "ros": {"domain_id": 12, "nav_enabled": "maybe"}}
+check("bad nav_enabled", len(rc.validate(bad_nav)), 1)
+
+# --- saved map for localization ---
+check("nav_map default", rc.resolve({"identity": {"robot": "cmexamini"}})["NAV_MAP"],
+      "cmexamini_house")
+check("nav_map set", rc.resolve({"ros": {"nav_map": "hall_1"}})["NAV_MAP"], "hall_1")
+for value, count in (("hall_1", 0), ("", 0), (None, 0), (7, 0),
+                     ("../x", 1), ("a b", 1), ("a\n", 1), ("x;reboot", 1)):
+    cfg = {"host": {"input_gid": 102}, "ros": {"domain_id": 12, "nav_map": value}}
+    check(f"nav_map {value!r}", len(rc.validate(cfg)), count)
+
+# --- an invalid config must not leave an env-file behind ---
+import subprocess  # noqa: E402
+with tempfile.TemporaryDirectory() as tmp:
+    cfg_path, env_path = os.path.join(tmp, "robot.yaml"), os.path.join(tmp, "env")
+
+    def emit(text):
+        with open(cfg_path, "w") as out:
+            out.write(text)
+        run = subprocess.run([sys.executable, rc.__file__, "--config", cfg_path,
+                              "--emit-env", env_path], capture_output=True, text=True)
+        return run.returncode, "host.input_gid" in run.stderr, os.path.exists(env_path)
+
+    check("emit invalid", emit('host:\n  input_gid: ""\nros:\n  domain_id: 12\n'),
+          (1, True, False))
+    check("emit valid", emit("host:\n  input_gid: 102\nros:\n  domain_id: 12\n"),
+          (0, False, True))
+
+# --- robot.example.yaml: usable as is, and after swapping in the mini blocks ---
+import yaml  # noqa: E402
+with open(os.path.join(rc.REPO_ROOT, "robot.example.yaml")) as f:
+    example_text = f.read()
+example = yaml.safe_load(example_text)
+# setup.sh fills exactly this line with the host's GID.
+check("example gid placeholder", example_text.count('input_gid: ""'), 1)
+check("example problems", [p.split()[0] for p in rc.validate(example)], ["host.input_gid"])
+
+block = example_text.split("# ---- Diff-drive mini", 1)[1].split("\n#\n", 1)[1]
+mini = yaml.safe_load("\n".join(line[2:] for line in block.splitlines()))
+check("mini blocks", sorted(mini), ["control", "identity", "map", "ros"])
+for name in mini:
+    check(f"mini {name} keys", sorted(mini[name]), sorted(example[name]))
+for name in ("limits", "velocities"):
+    check(f"mini {name} keys", sorted(mini["control"][name]),
+          sorted(example["control"][name]))
+check("distinct domains", example["ros"]["domain_id"] != mini["ros"]["domain_id"], True)
+for cfg, robot in ((example, "cmexaiii"), ({**example, **mini}, "cmexamini")):
+    cfg = {**cfg, "host": {"input_gid": 102}}
+    check(f"{robot} example valid", rc.validate(cfg), [])
+    env = rc.resolve(cfg)
+    check(f"{robot} example robot", env["ROBOT"], robot)
+    check(f"{robot} example nav", env["LAUNCH_FILE"], cfg["ros"]["nav_launch"])
+    check(f"{robot} example container", cfg["control"]["docker_log_container"],
+          f"{env['ROBOT']}-hardware")
+
 if failures:
     print("FAIL:")
     for line in failures:

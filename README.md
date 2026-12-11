@@ -127,7 +127,7 @@ bash deploy.sh --version jazzy-latest --robot cmexamini --instance cmexamini-001
 
 # (b) or edit robot.yaml directly, then `bash deploy.sh`:
 #   identity: { robot: cmexamini, instance: cmexamini-001 }
-#   ros:      { domain_id: 13, nav_launch: cmexamini_nav_mapping.launch.py }
+#   ros:      { domain_id: 13, nav_enabled: true, nav_launch: cmexamini_nav_mapping.launch.py }
 ```
 
 Leaving `robot.yaml` at its defaults reproduces the production mecanum
@@ -149,19 +149,23 @@ bash deploy.sh
 
 ### Switch nav mode
 
-Set `ros.nav_launch` in `robot.yaml` to the mapping or localization launch, then
-re-deploy:
+Set `ros.nav_enabled` and `ros.nav_launch` (mapping or localization) in
+`robot.yaml`, then re-deploy without arguments:
 
 ```yaml
 # robot.yaml
 ros:
+  nav_enabled: true                                 # false stops the nav container
   nav_launch: cmexaiii_nav_mapping.launch.py        # mapping
   # nav_launch: cmexaiii_nav_localization.launch.py # localization (map from /robot/data/maps)
 ```
 
 ```bash
-bash deploy.sh --nav
+bash deploy.sh
 ```
+
+`deploy.sh --nav` and `--no-nav` set `ros.nav_enabled` for you; the choice is
+saved in `robot.yaml`.
 
 ### Check running services
 
@@ -202,7 +206,9 @@ Teleop and the webapp talk to the robot over **MQTT** (the `mosquitto` broker in
 
 ### Switching nav mode
 
-The `nav` container is only started when you pass `--nav` to `deploy.sh`. Choose mapping vs. localization with `ros.nav_launch` in `robot.yaml` (see [Switch nav mode](#switch-nav-mode) above). In localization mode the map is loaded from `/robot/data/maps` on the host (bind-mounted into the container at `/maps`).
+The `nav` container is only started when `ros.nav_enabled` is `true` in `robot.yaml`. Choose mapping vs. localization with `ros.nav_launch` in `robot.yaml` (see [Switch nav mode](#switch-nav-mode) above). In localization mode the map `ros.nav_map` is loaded from `/robot/data/maps` on the host (bind-mounted into the container at `/maps`).
+
+The webapp's **Navigation** page saves the map being recorded and loads saved maps; loading sets `ros.nav_map` and `ros.nav_launch` and restarts the nav container. SLAM starts looking for the robot at the map's origin, so **place the robot where the map was started** before loading it.
 
 ---
 
