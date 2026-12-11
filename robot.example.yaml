@@ -21,6 +21,8 @@ ros:
                                # on a shared domain, driving one AGV can move the other
   nav_enabled: false           # CHECK: true -> deploy.sh also starts the nav container
   nav_launch: cmexaiii_nav_mapping.launch.py   # <robot>_nav_mapping | <robot>_nav_localization
+  nav_map: ""                  # saved map to load in localization; empty -> <robot>_house
+                               # (the webapp sets it when you load a map)
   robot_env: house
 
 images:                        # image tags deploy.sh pins (or --version overrides)
@@ -74,6 +76,7 @@ map:
 #   domain_id: 13
 #   nav_enabled: false
 #   nav_launch: cmexamini_nav_mapping.launch.py
+#   nav_map: ""
 #   robot_env: house
 #
 # control:

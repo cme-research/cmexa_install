@@ -147,6 +147,7 @@ services:
     environment:
       - ROBOT=${ROBOT:-cmexaiii}
       - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-12}
+      - NAV_MAP=${NAV_MAP:-}
     command: ros2 launch cmeresearch_bringup ${LAUNCH_FILE:-cmexaiii_nav_mapping.launch.py}
     volumes:
       - /robot/data/maps:/maps

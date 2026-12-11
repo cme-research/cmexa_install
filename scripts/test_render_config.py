@@ -84,6 +84,15 @@ check("nav_enabled absent", rc.resolve({})["NAV_ENABLED"], "false")
 bad_nav = {"host": {"input_gid": 102}, "ros": {"domain_id": 12, "nav_enabled": "maybe"}}
 check("bad nav_enabled", len(rc.validate(bad_nav)), 1)
 
+# --- saved map for localization ---
+check("nav_map default", rc.resolve({"identity": {"robot": "cmexamini"}})["NAV_MAP"],
+      "cmexamini_house")
+check("nav_map set", rc.resolve({"ros": {"nav_map": "hall_1"}})["NAV_MAP"], "hall_1")
+for value, count in (("hall_1", 0), ("", 0), (None, 0), (7, 0),
+                     ("../x", 1), ("a b", 1), ("a\n", 1), ("x;reboot", 1)):
+    cfg = {"host": {"input_gid": 102}, "ros": {"domain_id": 12, "nav_map": value}}
+    check(f"nav_map {value!r}", len(rc.validate(cfg)), count)
+
 # --- an invalid config must not leave an env-file behind ---
 import subprocess  # noqa: E402
 with tempfile.TemporaryDirectory() as tmp:

@@ -18,6 +18,7 @@ Usage:
 """
 import argparse
 import os
+import re
 import sys
 
 try:
@@ -36,6 +37,10 @@ DEFAULTS = {
     "domain_id": 12,
     "robot_env": "house",
 }
+
+
+# Same rule as map_manager (cmeresearch_bringup): the name becomes a file name.
+MAP_NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
 
 
 def load(path):
@@ -106,6 +111,8 @@ def resolve(cfg):
         "ROBOT_ENV": robot_env,
         "LAUNCH_FILE": nav_launch,
         "HARDWARE_LAUNCH_FILE": hardware_launch,
+        # Saved map that localization mode loads from /robot/data/maps.
+        "NAV_MAP": str(ros.get("nav_map") or f"{robot}_house"),
         # Read by deploy.sh: start the nav container? Off unless switched on.
         "NAV_ENABLED": "true" if ros.get("nav_enabled") is True else "false",
         "ROBOT_VERSION": robot_version,
@@ -150,6 +157,10 @@ def validate(cfg):
     nav = (cfg.get("ros") or {}).get("nav_enabled")
     if nav not in (None, "") and not isinstance(nav, bool):
         problems.append(f"ros.nav_enabled must be true or false, got {nav!r}.")
+    nav_map = (cfg.get("ros") or {}).get("nav_map")
+    if nav_map not in (None, "") and not MAP_NAME_RE.fullmatch(str(nav_map)):
+        problems.append(
+            f"ros.nav_map may only contain letters, digits, - and _, got {nav_map!r}.")
     return problems
 
 
