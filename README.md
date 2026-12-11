@@ -206,7 +206,9 @@ Teleop and the webapp talk to the robot over **MQTT** (the `mosquitto` broker in
 
 ### Switching nav mode
 
-The `nav` container is only started when `ros.nav_enabled` is `true` in `robot.yaml`. Choose mapping vs. localization with `ros.nav_launch` in `robot.yaml` (see [Switch nav mode](#switch-nav-mode) above). In localization mode the map is loaded from `/robot/data/maps` on the host (bind-mounted into the container at `/maps`).
+The `nav` container is only started when `ros.nav_enabled` is `true` in `robot.yaml`. Choose mapping vs. localization with `ros.nav_launch` in `robot.yaml` (see [Switch nav mode](#switch-nav-mode) above). In localization mode the map `ros.nav_map` is loaded from `/robot/data/maps` on the host (bind-mounted into the container at `/maps`).
+
+The webapp's **Navigation** page saves the map being recorded and loads saved maps; loading sets `ros.nav_map` and `ros.nav_launch` and restarts the nav container. SLAM starts looking for the robot at the map's origin, so **place the robot where the map was started** before loading it.
 
 ---
 
