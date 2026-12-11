@@ -6,7 +6,7 @@ repositories:
   cmeresearch_description:
     type: git
     url: https://github.com/cme-research/cmeresearch_description.git
-    version: 0c2eca2f2ab643174d6c4cdb3366d2a0e903e333
+    version: e336a7c84a440b872483a35cc1e8dd48c152d3b4
   cmeresearch_msgs:
     type: git
     url: https://github.com/cme-research/cmeresearch_msgs.git
