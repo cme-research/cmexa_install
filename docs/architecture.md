@@ -6,7 +6,12 @@
 |---|---|---|---|---|---|
 | CMEXA III | `cmexaiii` | mecanum | `base_mecanum_controller` (mecanum_drive_controller) | 4 | 12 |
 | CMEXA Mini | `cmexamini` | diff drive | `cmexa_base_diff_controller` (diff_drive_controller) | 2 (front_right, rear_left) | 13 |
-| CMEXA (old) | `cmexa` | mecanum | legacy launch files only | 4 | — |
+| CMEXA | `cmexa` | mecanum | `base_mecanum_controller` (mecanum_drive_controller) | 4 | 11 |
+
+CMEXA and CMEXA III share drivers, controllers and configs; only the robot
+description differs (scanner positions, outer contour). bringup's `cmexa_*`
+launch files run the `cmexaiii_*` ones with `robot:=cmexa`, which selects
+`urdf/cmexa/` and `config/cmexa/`.
 
 Each robot is a Raspberry Pi 5 (arm64) running the Docker stack below. Two
 robots on one network **must** use different ROS domains: all of them use the

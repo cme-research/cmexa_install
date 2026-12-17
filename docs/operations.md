@@ -18,9 +18,9 @@ migrated from an old `.env`). Check the fields marked `CHECK`:
 
 | Field | Meaning |
 |---|---|
-| `identity.robot` | `cmexaiii` or `cmexamini`: selects launch files, URDF, configs, container names |
-| `identity.instance` | MQTT id, `cmeresearch/<instance>/…` (`cmexaiii-001`, `cmexamini-001`) |
-| `ros.domain_id` | different on every robot (cmexaiii 12, cmexamini 13) |
+| `identity.robot` | `cmexaiii`, `cmexa` or `cmexamini`: selects launch files, URDF, configs, container names |
+| `identity.instance` | MQTT id, `cmeresearch/<instance>/…` (`cmexaiii-001`, `cmexa-001`, `cmexamini-001`) |
+| `ros.domain_id` | different on every robot (cmexa 11, cmexaiii 12, cmexamini 13) |
 | `ros.nav_enabled` | also start the nav container |
 | `host.input_gid` | `getent group input \| cut -d: -f3` on that robot; joystick access |
 

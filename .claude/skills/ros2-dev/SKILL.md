@@ -15,8 +15,12 @@ you have not in this session.
   not only the repo you were pointed at.
 - Webapp ↔ robot goes through `config/<robot>/mqtt_bridge_params.yaml` in
   bringup; a new MQTT topic needs a bridge there and `n_bridges` raised.
-- Both robots (`cmexaiii`, `cmexamini`) normally need the change; their
-  configs live side by side in `config/<robot>/` and `launch/<robot>_*.launch.py`.
+- Every robot (`cmexaiii`, `cmexa`, `cmexamini`) normally needs the change;
+  their configs live side by side in `config/<robot>/`. `cmexa` has no launch
+  logic of its own: `cmexa_*.launch.py` runs `cmexaiii_*.launch.py` with
+  `robot:=cmexa`, so a launch change for CMEXA III also applies to CMEXA, and a
+  config change must be made in `config/cmexa/` too. cmexamini has its own
+  `launch/cmexamini_*.launch.py`.
 
 ## 2. Work in a worktree per repo
 

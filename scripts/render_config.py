@@ -152,7 +152,7 @@ def validate(cfg):
                  else f"must be a number from 0 to 101, got {domain!r}")
         problems.append(
             f"ros.domain_id {state}. Every AGV on a network needs its own\n"
-            "    (cmexaiii: 12, cmexamini: 13). Set it with deploy.sh --domain <id>\n"
+            "    (cmexa: 11, cmexaiii: 12, cmexamini: 13). Set it with deploy.sh --domain <id>\n"
             "    or in robot.yaml.")
     nav = (cfg.get("ros") or {}).get("nav_enabled")
     if nav not in (None, "") and not isinstance(nav, bool):
