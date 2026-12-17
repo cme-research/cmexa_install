@@ -1,0 +1,70 @@
+# Operating a robot
+
+## Deploy or update
+
+On the robot (Raspberry Pi 5), in the cmexa_install checkout:
+
+```bash
+git pull
+bash deploy.sh --version jazzy-X.Y.Z --webapp-version jazzy-A.B.C
+```
+
+`deploy.sh` writes the flags into `robot.yaml`, renders `.compose.env` and the
+mosquitto `bridge.conf`, pulls the images and starts the stack. Once
+`robot.yaml` is complete, `bash deploy.sh` alone redeploys.
+
+First deploy on a host: `robot.yaml` is created from `robot.example.yaml` (or
+migrated from an old `.env`). Check the fields marked `CHECK`:
+
+| Field | Meaning |
+|---|---|
+| `identity.robot` | `cmexaiii` or `cmexamini`: selects launch files, URDF, configs, container names |
+| `identity.instance` | MQTT id, `cmeresearch/<instance>/…` (`cmexaiii-001`, `cmexamini-001`) |
+| `ros.domain_id` | different on every robot (cmexaiii 12, cmexamini 13) |
+| `ros.nav_enabled` | also start the nav container |
+| `host.input_gid` | `getent group input \| cut -d: -f3` on that robot; joystick access |
+
+The mini needs the diff-drive blocks at the end of `robot.example.yaml`
+(`drive_type: diff`, two feedback wheels, no strafing).
+
+Don't edit `.compose.env`, `bridge.conf` or `.env` by hand; they are generated.
+
+## Useful commands on a robot
+
+```bash
+docker ps                                          # cmexaiii-hardware, -nav, cmexa-webapp, …
+docker logs --tail 100 cmexaiii-hardware
+docker exec -it cmexaiii-hardware bash             # ROS environment is sourced
+  ros2 topic list | grep cmexa_base                # /cmexa_base/<wheel>/{cmd_vel,feedback,state}
+  ros2 topic echo --once /cmexa_base/front_left/feedback
+  ros2 topic hz /scan_combined                     # cmexamini: /scan
+docker compose --env-file .compose.env -f docker-compose.prod.yml --profile nav restart nav
+```
+
+Robots must stand still before nav is restarted or a map is switched.
+
+## Maps
+
+- Record: nav in mapping mode (`ros.nav_launch: <robot>_nav_mapping.launch.py`),
+  drive around, save in the webapp (Navigation → Maps). Files go to
+  `/robot/data/maps` on the host.
+- Load: in the webapp. It sets `ros.nav_launch` to localization and
+  `ros.nav_map`, then recreates only the nav container. The robot must be at the
+  place where the map was started: localization starts at the map origin and
+  nothing warns when that is wrong.
+- Saved poses belong to a map. After a new map they must be saved again.
+
+## Troubleshooting
+
+| Symptom | Likely cause |
+|---|---|
+| `empty group name` when starting hardware | `host.input_gid` empty in robot.yaml |
+| `denied` pulling from ghcr.io | a stale `docker login ghcr.io` on the host; `docker logout ghcr.io` (images are public) |
+| Driving one robot moves another | both on the same ROS domain |
+| Wheels don't turn, no errors | wheel topic names differ between images (mixed versions); deploy one release for all containers |
+| Robot at the wrong place after loading a map | it was not at the map's start point when nav started |
+| `/dev/input/js0` is a folder | udev rule `KERNEL=="js[0-9]*", MODE="0666"` in `/etc/udev/rules.d/99-joystick.rules` |
+| brickd finds no bricks | the `cmexa-brickd` container must run privileged with `/dev/bus/usb` |
+
+Every change to a robot (deploy, restart, robot.yaml edit) is done only on
+explicit request: someone may be working with it.
