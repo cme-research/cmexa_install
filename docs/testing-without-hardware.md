@@ -12,6 +12,8 @@ tools/sim/run.sh cmexaiii tools/sim/scenarios/map_save_load.sh
 tools/sim/run.sh --image ghcr.io/cme-research/cmexa_nav:jazzy-0.9.0 cmexamini tools/sim/scenarios/map_save_load.sh
 # with an unreleased bringup checkout laid over the image:
 tools/sim/run.sh --bringup ../cmeresearch_bringup cmexaiii tools/sim/scenarios/save_and_navigate.sh
+# cmexa: its launch files are not in images up to 0.9.0, so lay bringup over it
+tools/sim/run.sh --bringup ../cmeresearch_bringup cmexa tools/sim/scenarios/map_save_load.sh
 ```
 
 `--bringup` copies that checkout's `launch/`, `config/` and existing Python
@@ -34,8 +36,8 @@ A scenario is a bash file sourced after `tools/sim/lib.sh`:
 Output, logs (`scenario.log`, `nav-*.log`, `robot.log`) and saved maps go to a
 new folder under `$SIM_OUT` (default `/tmp`).
 
-What a good run looks like (0.9.0, both robots): pose error 0–4 mm after
-mapping and after loading, goal status 4. Loading with the robot away from the
+What a good run looks like (0.9.0, all three robots; cmexa with `--bringup`):
+pose error 0–4 mm after mapping and after loading, goal status 4. Loading with the robot away from the
 map's start point gives errors of metres. That is how slam_toolbox
 localization behaves, not a test failure.
 
