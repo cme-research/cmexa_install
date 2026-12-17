@@ -1,7 +1,7 @@
 #!/bin/bash
 # Run a nav scenario against a released nav image with a simulated robot.
 #
-#   tools/sim/run.sh [--image IMG] [--bringup DIR] <cmexaiii|cmexamini> <scenario.sh>
+#   tools/sim/run.sh [--image IMG] [--bringup DIR] <cmexaiii|cmexa|cmexamini> <scenario.sh>
 #
 # --bringup DIR  a cmeresearch_bringup checkout; its launch/, config/ and node
 #                scripts replace the ones in the image (test before release)

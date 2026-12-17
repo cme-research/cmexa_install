@@ -10,7 +10,7 @@ Details and limits: `docs/testing-without-hardware.md` in cmexa_install.
 ```bash
 cd ~/git/ros2_ws/src/cmexa_install
 tools/sim/run.sh [--image ghcr.io/cme-research/cmexa_nav:jazzy-X.Y.Z] \
-                 [--bringup <bringup checkout>] <cmexaiii|cmexamini> <scenario.sh>
+                 [--bringup <bringup checkout>] <cmexaiii|cmexa|cmexamini> <scenario.sh>
 ```
 
 1. Pick or write a scenario in `tools/sim/scenarios/`. Helpers come from

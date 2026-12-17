@@ -1,5 +1,5 @@
 # Sourced inside the nav container by run.sh. Helpers for scenarios.
-# Env: ROBOT (cmexaiii|cmexamini). Logs go to /out.
+# Env: ROBOT (cmexaiii|cmexa|cmexamini). Logs go to /out.
 set -u
 export ROS_DOMAIN_ID=78 CYCLONEDDS_URI=file:///sim/dds.xml
 SIM=/sim
