@@ -4,20 +4,20 @@
 # it (via scripts/render_config.py) into the generated compose env-file and the
 # mosquitto bridge.conf. Do not hand-edit those derived files or the old .env.
 #
-# The values below are for the mecanum cmexaiii. For the diff-drive cmexamini,
-# swap in the blocks at the end of this file.
+# The values below are for the mecanum cmexaiii. For cmexa or the diff-drive
+# cmexamini, swap in the blocks at the end of this file.
 #
 # Check the fields marked CHECK on every robot. Once they are right,
 # "bash deploy.sh" without arguments is enough.
 schema_version: 1
 
 identity:
-  robot: cmexaiii              # CHECK: cmexaiii | cmexamini -> launch/description/config selection
+  robot: cmexaiii              # CHECK: cmexaiii | cmexa | cmexamini -> launch/description/config selection
   instance: cmexaiii-001       # CHECK: MQTT id -> cmeresearch/<instance>/... prefix
   name: "CMEXA III"            # display name (webapp header)
 
 ros:
-  domain_id: 12                # CHECK: 0-101, different for every AGV (cmexaiii 12, cmexamini 13);
+  domain_id: 12                # CHECK: 0-101, different for every AGV (cmexa 11, cmexaiii 12, cmexamini 13);
                                # on a shared domain, driving one AGV can move the other
   nav_enabled: false           # CHECK: true -> deploy.sh also starts the nav container
   nav_launch: cmexaiii_nav_mapping.launch.py   # <robot>_nav_mapping | <robot>_nav_localization
@@ -63,6 +63,25 @@ map:
   resolution: 0.05
   origin_x: -10.0
   origin_y: -10.0
+
+# ---- CMEXA: replace the same blocks above with these ------------------------
+# Same drivers and control as cmexaiii; only the description differs.
+# (instance must stay cmexa-001: it is the mqtt_bridge private_path)
+#
+# identity:
+#   robot: cmexa
+#   instance: cmexa-001
+#   name: "CMEXA"
+#
+# ros:
+#   domain_id: 11
+#   nav_launch: cmexa_nav_mapping.launch.py
+#
+# control:
+#   docker_log_container: cmexa-hardware
+#
+# map:
+#   map_id: cmexa_house
 
 # ---- Diff-drive mini: replace the same blocks above with these ---------------
 # (instance must stay cmexamini-001: it is the mqtt_bridge private_path)
