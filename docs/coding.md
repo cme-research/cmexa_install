@@ -33,6 +33,12 @@ How to write each: skills `ros2-cpp` and `ros2-python` in `.claude/skills/`.
   topics with SensorDataQoS, maps transient-local (REP 2003).
 - Package names lowercase with underscores, prefixed `cmeresearch_` for our
   own packages (REP 144); `package.xml` format 3 (REP 149).
+- License: `GPL-3.0-only` for all our own repos, as SPDX identifier in
+  `package.xml` and `SPDX-License-Identifier: GPL-3.0-only` in new files.
+  Forks (mqtt_bridge, joy2twist, ldlidar_stl_ros2, dual_laser_merger) keep
+  their upstream license. Code copied from other projects keeps its header;
+  add its license text (e.g. `LICENSE-Apache-2.0`) and list the license in
+  `package.xml` too (see cmexa_base, cmeresearch_description).
 - Every parameter declared with a default and a description; robot-specific
   values in `cmeresearch_bringup/config/<robot>/`, never hard-coded.
 - Topic names: absolute only where they are shared contracts (`/odom`,
