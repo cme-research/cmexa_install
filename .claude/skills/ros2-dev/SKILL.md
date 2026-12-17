@@ -29,6 +29,9 @@ git -C <repo> worktree add -b <type>/<topic> .claude/worktrees/<topic> origin/ja
 
 ## 3. Change and test
 
+- Write the code with the `ros2-cpp` or `ros2-python` skill (C++ for control,
+  vision, time-critical; Python otherwise; see `docs/coding.md`).
+
 - Add a test that fails without the change (bringup: `test/test_bringup_config.py`
   or a new test file; run `python3 -m pytest -q test`).
 - For C++ packages: `colcon build --packages-select <pkg>` and

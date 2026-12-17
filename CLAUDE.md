@@ -10,6 +10,7 @@ them. Start here for any work on the ROS stack, not only on this repo.
 |---|---|
 | Repos, containers, topics, how a command reaches the wheels | [docs/architecture.md](docs/architecture.md) |
 | Workspace setup, building, tests per repo, CI conventions | [docs/development.md](docs/development.md) |
+| C++ vs Python, coding rules, ROS 2 standards (REPs, style guide) | [docs/coding.md](docs/coding.md) |
 | Branches, PRs, auto-merge, promotion, releases | [docs/release.md](docs/release.md) |
 | robot.yaml, deploy, maps, troubleshooting on a robot | [docs/operations.md](docs/operations.md) |
 | Testing launch/config changes without a robot | [docs/testing-without-hardware.md](docs/testing-without-hardware.md) |
@@ -27,6 +28,8 @@ Skills for these workflows are in `.claude/skills/`.
 - Changes that must land together (e.g. a topic renamed in one repo and used
   in another) need **one** combined bump PR here. The hourly bump job opens one
   PR per repo; close those instead of merging them one by one.
+- Control, vision and time-critical code in C++, everything else in Python
+  (docs/coding.md; skills `ros2-cpp`, `ros2-python`).
 - Do not promote or release without the user's explicit request.
 - This repo is public: no IP addresses, passwords or SSH details in it.
 - Test changes to launch files or configs in the released images before

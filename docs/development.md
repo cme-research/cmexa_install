@@ -94,7 +94,8 @@ point the repo's entry in that file at the branch's commit in a local
 - Conventional commits (`feat(scope): …`, `fix: …`, `docs: …`); release-please
   builds the changelog from them in cmexa_install and the webapp.
 - One topic per PR. Small PRs merge themselves when CI is green.
-- Python: flake8, max line length 99, `pep257` docstrings in ROS packages.
+- Language and coding rules: [coding.md](coding.md). Control, vision and
+  time-critical code in C++, everything else in Python.
 - Topic and parameter names used across repos are contracts: change them in
   all repos at once, and add a test that fails on the old name.
 - Robot-specific values live in `config/<robot>/`, not in code. Both robots
