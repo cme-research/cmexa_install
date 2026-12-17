@@ -5,6 +5,10 @@
 
 Deploy and infrastructure repo for the CMEXAIII robot stack. Contains Docker Compose files, Dockerfiles, and the CI/CD pipeline for building and deploying multi-arch images.
 
+Developer documentation for the whole ROS stack (architecture, tests, releases,
+operations, testing without a robot) is in [docs/](docs/); start with
+[CLAUDE.md](CLAUDE.md).
+
 ---
 
 ## Repository Structure

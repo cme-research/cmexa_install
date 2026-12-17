@@ -6,3 +6,5 @@ __pycache__/
 *.pyc
 # webapp state (SQLite DB, generated secret key)
 webapp-data/
+.claude/worktrees/
+.claude/settings.local.json
