@@ -137,6 +137,16 @@ for cfg, robot in ((example, "cmexaiii"), ({**example, **mini}, "cmexamini")):
     check(f"{robot} example container", cfg["control"]["docker_log_container"],
           f"{env['ROBOT']}-hardware")
 
+# --- fleet bridge: robot_cmd arrives from the fleet broker, no echo loop ---
+with open(rc.BRIDGE_TEMPLATE) as f:
+    bridge = f.read().replace("__ROBOT_INSTANCE__", "cmexamini-001")
+rules = [line.split() for line in bridge.splitlines() if line.startswith("topic ")]
+check("bridge inbound rules", [r for r in rules if r[2] == "in"],
+      [["topic", "robot_cmd", "in", "1", "cmeresearch/cmexamini-001/",
+        "cmeresearch/cmexamini-001/cmd/"]])
+check("bridge outbound rules", [r for r in rules if r[2] == "out"],
+      [["topic", "cmeresearch/cmexamini-001/#", "out", "1"]])
+
 if failures:
     print("FAIL:")
     for line in failures:
