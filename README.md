@@ -103,6 +103,11 @@ bash deploy.sh --version jazzy-latest
 `deploy.sh` runs `setup.sh` automatically if no `robot.yaml` exists yet (seeding
 it from `robot.example.yaml` with the host-detected joystick GID).
 
+The first deploy also generates the webapp login password, stores it in
+`secrets/webapp.env` and prints it once (see
+[docs/operations.md](docs/operations.md#web-login); `--reset-web-password`
+makes a new one).
+
 ### Deploy a specific release
 
 ```bash

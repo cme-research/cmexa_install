@@ -29,6 +29,20 @@ The mini needs the diff-drive blocks at the end of `robot.example.yaml`
 
 Don't edit `.compose.env`, `bridge.conf` or `.env` by hand; they are generated.
 
+## Web login
+
+There is no default password. The first `deploy.sh` run on a host generates a
+random one for the user `admin`, stores it in `secrets/webapp.env` (mode 600,
+gitignored), sets it in the webapp (`manage.py set_web_password`) and prints it
+once at the end. On robots deployed before, the same run also disables the old
+shared login `robot` with its default password; log in as `admin` from then on.
+
+- Forgotten: `sudo cat secrets/webapp.env` in the deploy dir.
+- New password: `bash deploy.sh --reset-web-password` (prints it again).
+- The webapp never changes an existing account by itself; if setting the
+  password fails (webapp image too old), deploy.sh warns and retries on the
+  next deploy.
+
 ## Useful commands on a robot
 
 ```bash
