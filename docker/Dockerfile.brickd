@@ -1,7 +1,7 @@
 FROM debian:bookworm-slim
 
 LABEL maintainer="Christian Ehrmann"
-LABEL description="TinkerForge Brick Daemon — exposes USB-connected bricks on TCP 4223"
+LABEL description="TinkerForge Brick Daemon — exposes USB-connected bricks on TCP 4223 (loopback by default)"
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -17,7 +17,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get purge -y --auto-remove wget \
     && rm -rf /var/lib/apt/lists/*
 
+# Default config: loopback only, no mesh gateway. The entrypoint opens it to
+# the LAN only on BRICKD_LISTEN_ADDRESS=0.0.0.0 (robot.yaml hardware.brickd_lan).
+RUN sed -i -e 's/^listen\.address *=.*/listen.address = 127.0.0.1/' \
+           -e 's/^listen\.mesh_gateway_port *=.*/listen.mesh_gateway_port = 0/' \
+        /etc/brickd.conf
+COPY brickd_entrypoint.sh /usr/local/bin/brickd_entrypoint.sh
+RUN chmod 755 /usr/local/bin/brickd_entrypoint.sh
+
 EXPOSE 4223
 # brickd runs in foreground when --daemon is omitted.
-ENTRYPOINT ["/usr/bin/brickd"]
+ENTRYPOINT ["/usr/local/bin/brickd_entrypoint.sh"]
 CMD []

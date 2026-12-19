@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Standalone tests for render_config. Run: python3 scripts/test_render_config.py"""
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -84,6 +85,27 @@ check("nav_enabled absent", rc.resolve({})["NAV_ENABLED"], "false")
 bad_nav = {"host": {"input_gid": 102}, "ros": {"domain_id": 12, "nav_enabled": "maybe"}}
 check("bad nav_enabled", len(rc.validate(bad_nav)), 1)
 
+# --- DDS discovery: LOCALHOST unless ros.discovery_range is SUBNET ---
+for value, want in (("SUBNET", "SUBNET"), ("LOCALHOST", "LOCALHOST"), (None, "LOCALHOST"),
+                    ("", "LOCALHOST")):
+    env = rc.resolve({"ros": {"discovery_range": value}})
+    check(f"discovery_range {value!r}", env["ROS_AUTOMATIC_DISCOVERY_RANGE"], want)
+for value, count in (("SUBNET", 0), ("LOCALHOST", 0), (None, 0), ("subnet", 1),
+                     ("SYSTEM_DEFAULT", 1), ("OFF", 1), (True, 1)):
+    cfg = {"host": {"input_gid": 102}, "ros": {"domain_id": 12, "discovery_range": value}}
+    check(f"validate discovery_range {value!r}", len(rc.validate(cfg)), count)
+
+# --- brickd: loopback unless hardware.brickd_lan is true ---
+for value, want in ((True, "0.0.0.0"), (False, "127.0.0.1"), (None, "127.0.0.1"),
+                    ("true", "127.0.0.1")):
+    env = rc.resolve({"hardware": {"brickd_lan": value}})
+    check(f"brickd_lan {value!r}", env["BRICKD_LISTEN_ADDRESS"], want)
+check("brickd_lan absent", rc.resolve({})["BRICKD_LISTEN_ADDRESS"], "127.0.0.1")
+for value, count in ((True, 0), (False, 0), (None, 0), ("yes", 1), (1, 1)):
+    cfg = {"host": {"input_gid": 102}, "ros": {"domain_id": 12},
+           "hardware": {"brickd_lan": value}}
+    check(f"validate brickd_lan {value!r}", len(rc.validate(cfg)), count)
+
 # --- saved map for localization ---
 check("nav_map default", rc.resolve({"identity": {"robot": "cmexamini"}})["NAV_MAP"],
       "cmexamini_house")
@@ -92,6 +114,76 @@ for value, count in (("hall_1", 0), ("", 0), (None, 0), (7, 0),
                      ("../x", 1), ("a b", 1), ("a\n", 1), ("x;reboot", 1)):
     cfg = {"host": {"input_gid": 102}, "ros": {"domain_id": 12, "nav_map": value}}
     check(f"nav_map {value!r}", len(rc.validate(cfg)), count)
+
+# --- S5: allow-lists for everything that reaches env/bridge/container names ---
+BASE = {"host": {"input_gid": 102}, "ros": {"domain_id": 12}}
+
+
+def with_field(dotted, value):
+    cfg = {k: dict(v) for k, v in BASE.items()}
+    section, key = dotted.split(".")
+    cfg.setdefault(section, {})[key] = value
+    return cfg
+
+
+GOOD = {
+    "identity.robot": ["cmexaiii", "cmexa", "cmexamini", None, ""],
+    "identity.instance": ["cmexaiii-001", "a", "0x", "a" * 63, None],
+    "identity.name": ["CMEXA III", "Halle 3 – Wagen \"B\" $(x)", "x" * 64, None],
+    "ros.domain_id": [0, 101, "13"],
+    "ros.nav_launch": ["cmexaiii_nav_mapping.launch.py", None, ""],
+    "ros.robot_env": ["house", "hall_2", None],
+    "images.robot_version": ["jazzy-latest", "jazzy-1.4.0", "jazzy-1.4.0-rc1",
+                             "jazzy-" + "a" * 40, "latest", "", None],
+    "images.webapp_version": ["jazzy-0.9.0", None],
+    "map.map_id": ["cmexaiii_house", None],
+    "control.drive_type": ["mecanum", "diff", None],
+}
+BAD = {
+    "identity.robot": ["cmexaiv", "CMEXAIII", "cmexaiii;reboot", 3],
+    "identity.instance": ["Cmexa", "-a", "a_b", "a" * 64, "a b", "x$(reboot)", "a\n", 7],
+    "identity.name": ["x" * 65, "a\nb", "a\rb", "a\x00", "a\u2028b", 5],
+    "ros.domain_id": [102, -1, "1;reboot", True],
+    "ros.nav_launch": ["x.py", "../x.launch.py", "a b.launch.py", "$(reboot).launch.py",
+                       "cmexaiii_nav_mapping.launch.py\n"],
+    "ros.robot_env": ["a b", "$(x)", "a'b"],
+    "images.robot_version": ["jazzy-1.0;reboot", "jazzy-$(id)", "1.0", "jazzy-1.0 x"],
+    "images.webapp_version": ["x'y"],
+    "map.map_id": ["../x", "a b"],
+    "control.drive_type": ["tank"],
+}
+for dotted, values in GOOD.items():
+    for value in values:
+        check(f"good {dotted}={value!r}", rc.validate(with_field(dotted, value)), [])
+for dotted, values in BAD.items():
+    for value in values:
+        got = rc.validate(with_field(dotted, value))
+        check(f"bad {dotted}={value!r}", [p.split()[0] for p in got], [dotted])
+check("section not a mapping", len(rc.validate({**BASE, "identity": "x"})), 1)
+check("resolve tolerates bad section", rc.resolve({"identity": "x"})["ROBOT"], "cmexaiii")
+
+# --- the env-file: every value single-quoted, unsafe values refused ---
+check("quote", rc.env_quote("jazzy-1.4.0"), "'jazzy-1.4.0'")
+check("quote empty", rc.env_quote(""), "''")
+for unsafe in ("a'b", "$(reboot)", "a b", "a\nb", "`id`", 'a"b', "a;b"):
+    try:
+        rc.env_quote(unsafe)
+        failures.append(f"env_quote accepted {unsafe!r}")
+    except SystemExit:
+        pass
+# Every value resolve() derives from a valid config must be writable.
+full = {**BASE, "identity": {"robot": "cmexamini", "instance": "cmexamini-007",
+                             "name": "Mini \"7\" $(x)"},
+        "images": {"robot_version": "jazzy-1.4.0"}, "hardware": {"brickd_lan": True}}
+check("full valid", rc.validate(full), [])
+for k, v in rc.resolve(full).items():
+    rc.env_quote(v)
+
+# deploy.sh only accepts the keys render_config writes; keep both in step.
+with open(os.path.join(rc.REPO_ROOT, "deploy.sh")) as f:
+    deploy = f.read()
+keys = deploy.split('ENV_KEYS="', 1)[1].split('"', 1)[0].split()
+check("deploy.sh ENV_KEYS", sorted(keys), sorted(rc.resolve({}).keys()))
 
 # --- an invalid config must not leave an env-file behind ---
 import subprocess  # noqa: E402
@@ -109,6 +201,14 @@ with tempfile.TemporaryDirectory() as tmp:
           (1, True, False))
     check("emit valid", emit("host:\n  input_gid: 102\nros:\n  domain_id: 12\n"),
           (0, False, True))
+    with open(env_path) as f:
+        env_lines = [line.rstrip("\n") for line in f if not line.startswith("#")]
+    check("emit all quoted",
+          [line for line in env_lines if not re.fullmatch(r"[A-Z_]+='[^']*'", line)], [])
+    os.unlink(env_path)
+    check("emit injection refused",
+          emit('host:\n  input_gid: 102\nros:\n  domain_id: 12\n'
+               'identity:\n  instance: "x$(touch /tmp/pwned)"\n')[0::2], (1, False))
 
 # --- robot.example.yaml: usable as is, and after swapping in the mini blocks ---
 import yaml  # noqa: E402

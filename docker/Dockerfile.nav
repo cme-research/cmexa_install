@@ -80,7 +80,7 @@ RUN echo "source /ros_entrypoint.sh" >> /root/.bashrc
 COPY ros_entrypoint.sh /
 RUN chmod +x /ros_entrypoint.sh
 
-COPY cyclonedds.xml /
+COPY cyclonedds.xml cyclonedds_localhost.xml /
 
 # Volume mount point for maps (localization mode)
 RUN mkdir -p /maps

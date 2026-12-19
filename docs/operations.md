@@ -22,12 +22,56 @@ migrated from an old `.env`). Check the fields marked `CHECK`:
 | `identity.instance` | MQTT id, `cmeresearch/<instance>/…` (`cmexaiii-001`, `cmexa-001`, `cmexamini-001`) |
 | `ros.domain_id` | different on every robot (cmexa 11, cmexaiii 12, cmexamini 13) |
 | `ros.nav_enabled` | also start the nav container |
+| `ros.discovery_range` | `LOCALHOST` (default) or `SUBNET` for RViz from a laptop |
+| `hardware.brickd_lan` | `false` (default); `true` opens brickd to the LAN for Brick Viewer |
 | `host.input_gid` | `getent group input \| cut -d: -f3` on that robot; joystick access |
 
 The mini needs the diff-drive blocks at the end of `robot.example.yaml`
 (`drive_type: diff`, two feedback wheels, no strafing).
 
 Don't edit `.compose.env`, `bridge.conf` or `.env` by hand; they are generated.
+
+`render_config.py` (deploy.sh and the webapp's Apply) refuses a robot.yaml
+with values outside the allowed set and deploys nothing: `identity.robot`
+one of the three robots, `identity.instance` `[a-z0-9][a-z0-9-]{0,62}`,
+`identity.name` at most 64 characters without line breaks or other control
+characters, `ros.domain_id` 0–101, `ros.discovery_range` LOCALHOST/SUBNET,
+`hardware.brickd_lan` true/false, plus launch file, map and image version
+names. `.compose.env` holds only single-quoted, allow-listed values, and
+deploy.sh parses it instead of sourcing it.
+
+## Web login
+
+There is no default password. The first `deploy.sh` run on a host generates a
+random one for the user `admin`, stores it in `secrets/webapp.env` (mode 600,
+gitignored), sets it in the webapp (`manage.py set_web_password`) and prints it
+once at the end. On robots deployed before, the same run also disables the old
+shared login `robot` with its default password; log in as `admin` from then on.
+
+- Forgotten: `sudo cat secrets/webapp.env` in the deploy dir.
+- New password: `bash deploy.sh --reset-web-password` (prints it again).
+- The webapp never changes an existing account by itself; if setting the
+  password fails (webapp image too old), deploy.sh warns and retries on the
+  next deploy.
+
+## Service work: RViz / ros2 CLI from a laptop
+
+ROS 2 (DDS) stays on the robot: `ros.discovery_range: LOCALHOST` (default)
+binds the hardware and nav containers to loopback; they share the host network
+and still see each other, and `docker exec … ros2 topic list` on the robot
+works. For RViz or `ros2` from a laptop set `ros.discovery_range: SUBNET` and
+run `bash deploy.sh` (README: "Connecting a Linux PC"). Anyone on that network
+can then publish to the robot, `cmd_vel` included. Set it back to `LOCALHOST`
+and redeploy when done.
+
+## Service work: Brick Viewer
+
+brickd (TinkerForge, port 4223) has no password, so it listens on 127.0.0.1
+only; the wheel drivers in the hardware container reach it there. To use Brick
+Viewer from a laptop, set `hardware.brickd_lan: true` in robot.yaml and run
+`bash deploy.sh`; brickd then listens on the LAN and anyone on that network can
+drive the wheels. Set it back to `false` and redeploy when done.
+(brickd authentication needs support in the wheel drivers and is a follow-up.)
 
 ## Useful commands on a robot
 

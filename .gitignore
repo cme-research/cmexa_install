@@ -4,6 +4,8 @@ robot.yaml
 .compose.env
 __pycache__/
 *.pyc
+# generated secrets (web login, see deploy.sh)
+secrets/
 # webapp state (SQLite DB, generated secret key)
 webapp-data/
 .claude/worktrees/

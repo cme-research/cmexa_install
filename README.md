@@ -103,6 +103,11 @@ bash deploy.sh --version jazzy-latest
 `deploy.sh` runs `setup.sh` automatically if no `robot.yaml` exists yet (seeding
 it from `robot.example.yaml` with the host-detected joystick GID).
 
+The first deploy also generates the webapp login password, stores it in
+`secrets/webapp.env` and prints it once (see
+[docs/operations.md](docs/operations.md#web-login); `--reset-web-password`
+makes a new one).
+
 ### Deploy a specific release
 
 ```bash
@@ -220,13 +225,20 @@ The webapp's **Navigation** page saves the map being recorded and loads saved ma
 
 By default you only see the robot through the web dashboard (MQTT). To inspect the **ROS 2 topics directly** from your laptop (`ros2 topic list`, `ros2 topic echo`, RViz, `rqt`, etc.) the PC has to join the same DDS network as the containers.
 
-The robot's containers run with this DDS configuration (`docker/ros_entrypoint.sh`):
+**DDS stays on the robot by default.** With `ros.discovery_range: LOCALHOST`
+(the default in `robot.yaml`) the containers use `docker/cyclonedds_localhost.xml`:
+loopback only, nothing on the LAN can see or publish to the ROS graph (e.g.
+`cmd_vel`). For service work set `ros.discovery_range: SUBNET` and run
+`bash deploy.sh`; set it back to `LOCALHOST` and redeploy when done. The
+settings below apply in SUBNET mode.
+
+In SUBNET mode the robot's containers run with this DDS configuration (`docker/ros_entrypoint.sh`):
 
 | Setting | Value | Why |
 |---|---|---|
 | `RMW_IMPLEMENTATION` | `rmw_cyclonedds_cpp` | All nodes use CycloneDDS; a PC on the default Fast DDS will **not** discover them |
 | `ROS_DOMAIN_ID` | `12` | Must match exactly or topics are invisible |
-| `ROS_AUTOMATIC_DISCOVERY_RANGE` | `SUBNET` | Discovery stays within the local subnet |
+| `ROS_AUTOMATIC_DISCOVERY_RANGE` | `SUBNET` | From robot.yaml `ros.discovery_range` (default `LOCALHOST`: robot only) |
 | `CYCLONEDDS_URI` | `file:///cyclonedds.xml` | Multicast **disabled**, peers listed explicitly (see `docker/cyclonedds.xml`) |
 
 Because multicast is off, your PC must be listed as a peer **and** must list the robot as a peer — discovery is unicast-only.
@@ -270,7 +282,7 @@ cp docker/cyclonedds.xml ~/cyclonedds.xml
 </CycloneDDS>
 ```
 
-> The robot's own `cyclonedds.xml` must in turn list your PC's IP under `<Peers>`. The shipped config already lists `192.168.1.78`; if your PC has a different IP, add it there too and redeploy (it is bind-mounted, so `bash deploy.sh` picks it up — mosquitto-style force-recreate not needed for the hardware/nav containers, just restart them).
+> The robot's own `cyclonedds.xml` must in turn list your PC's IP under `<Peers>`. The shipped config already lists `192.168.1.78`; if your PC has a different IP, add it there too and redeploy (it is baked into the hardware/nav images, so a change needs a new image release).
 
 ### 3. Add the exports to your `~/.bashrc`
 
