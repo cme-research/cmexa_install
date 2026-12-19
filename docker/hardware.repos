@@ -18,7 +18,7 @@ repositories:
   cmeresearch_stepper_driver:
     type: git
     url: https://github.com/cme-research/cmeresearch_stepper_driver.git
-    version: cd4a3bccb3fec2cc22e29c02c9f3997843fb764f
+    version: 75285238748c097ca01eeee8fb5d18cfbf4681bb
   cmexa_base:
     type: git
     url: https://github.com/cme-research/cmexa_base.git
