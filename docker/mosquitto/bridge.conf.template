@@ -39,8 +39,18 @@ remote_clientid __ROBOT___bridge
 # Forward all robot topics to remote broker
 topic cmeresearch/__ROBOT_INSTANCE__/# out 1
 
-# Receive commands from remote broker
-topic __ROBOT__/cmd/# in 1
+# Receive robot commands from the fleet broker.
+# The fleet publishes on   cmeresearch/__ROBOT_INSTANCE__/cmd/robot_cmd
+# and it arrives locally on cmeresearch/__ROBOT_INSTANCE__/robot_cmd, which
+# mqtt_bridge maps to ROS /robot_cmd (JSON std_msgs/String, e.g.
+# {"data": "emergency_stop"} or {"data": "reset"}).
+# The remote side uses a separate cmd/ prefix so the outbound rule above
+# never echoes the command back into this inbound rule (no bridge loop).
+# The robot still enforces its own rules: reset is only accepted while the
+# wheels stand still, and the old navigation goal is gone after a reset.
+# Anyone who can publish on the fleet broker can send these commands: use
+# broker authentication and TLS (below) for any broker outside the lab.
+topic robot_cmd in 1 cmeresearch/__ROBOT_INSTANCE__/ cmeresearch/__ROBOT_INSTANCE__/cmd/
 
 # Bidirectional sync for a specific topic
 # topic __ROBOT__/status both 1
