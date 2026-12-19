@@ -2,7 +2,7 @@ repositories:
   cmeresearch_bringup:
     type: git
     url: https://github.com/cme-research/cmeresearch_bringup.git
-    version: e2a31d0938ed859f0627f7972bbe87706d57d062
+    version: 01e2909482b663281cb5d7ac514d3dc7166c4c9b
   cmeresearch_description:
     type: git
     url: https://github.com/cme-research/cmeresearch_description.git
@@ -14,11 +14,11 @@ repositories:
   cmeresearch_robot_state:
     type: git
     url: https://github.com/cme-research/cmeresearch_robot_state.git
-    version: 4d97e0d0a290db04400db338a63858b3794d4401
+    version: fd127ebdf4e1298a511d1e21fb845d0bc40f746e
   cmeresearch_stepper_driver:
     type: git
     url: https://github.com/cme-research/cmeresearch_stepper_driver.git
-    version: cd4a3bccb3fec2cc22e29c02c9f3997843fb764f
+    version: 75285238748c097ca01eeee8fb5d18cfbf4681bb
   cmexa_base:
     type: git
     url: https://github.com/cme-research/cmexa_base.git
