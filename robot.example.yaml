@@ -22,6 +22,8 @@ ros:
   discovery_range: LOCALHOST   # LOCALHOST: ROS 2/DDS stays on the robot (default).
                                # SUBNET: visible on the LAN, for RViz / ros2 CLI from a
                                # laptop during service work; set back to LOCALHOST after.
+  dds_peers: []                # SUBNET only: IPs / host names of the PCs that run RViz or
+                               # ros2 (CycloneDDS unicast peers, max 16), e.g. [192.0.2.20]
   nav_enabled: false           # CHECK: true -> deploy.sh also starts the nav container
   nav_launch: cmexaiii_nav_mapping.launch.py   # <robot>_nav_mapping | <robot>_nav_localization
   nav_map: ""                  # saved map to load in localization; empty -> <robot>_house
@@ -46,7 +48,9 @@ hardware:
 mqtt:
   broker_url: localhost
   broker_port: 1883
-  remote_broker: 10.8.0.1:1883
+  remote_broker: ""            # CHECK: fleet broker, <host>[:port] (port 1883 if omitted),
+                               # e.g. <fleet-broker-host>:1883. Empty -> no fleet bridge
+                               # (deploy.sh warns); the local broker still works.
 
 # ---- Runtime (hot-applicable) — consumed by the webapp, no restart needed -----
 control:
@@ -103,6 +107,7 @@ map:
 # ros:
 #   domain_id: 13
 #   discovery_range: LOCALHOST
+#   dds_peers: []
 #   nav_enabled: false
 #   nav_launch: cmexamini_nav_mapping.launch.py
 #   nav_map: ""

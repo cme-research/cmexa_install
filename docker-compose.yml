@@ -6,6 +6,7 @@ services:
     restart: unless-stopped
     network_mode: host
     volumes:
+      # Generated, not in git: python3 scripts/render_config.py --config robot.yaml --render-bridge
       - ./docker/mosquitto/bridge.conf:/mosquitto/config/mosquitto.conf:ro
       - mosquitto_data:/mosquitto/data
       - mosquitto_log:/mosquitto/log

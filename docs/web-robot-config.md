@@ -79,7 +79,7 @@ host:                          # host-detected at provisioning (was in .env)
 mqtt:
   broker_url: localhost
   broker_port: 1883
-  remote_broker: 10.8.0.1:1883
+  remote_broker: <fleet-broker-host>:1883
 
 # ---- Runtime (hot-applicable) — webapp re-reads without a container restart ----
 control:

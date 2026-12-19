@@ -2,6 +2,8 @@
 .env
 robot.yaml
 .compose.env
+# rendered from bridge.conf.template by render_config.py
+docker/mosquitto/bridge.conf
 __pycache__/
 *.pyc
 # generated secrets (web login, see deploy.sh)

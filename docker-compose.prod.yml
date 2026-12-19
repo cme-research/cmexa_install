@@ -7,10 +7,10 @@ services:
     # Loopback only. The broker allows anonymous clients (bridge.conf), and
     # everything that talks to it runs on this host with host networking
     # (webapp, hardware/mqtt_bridge, reboot listener); the link to the fleet
-    # broker is the outbound bridge to 10.8.0.1. Published on 0.0.0.0, anyone
-    # on the LAN/VPN could publish cmd_vel or robot_cmd (reset an e-stop,
-    # reboot) directly, bypassing the webapp login. 9001 (websockets) had no
-    # listener and is dropped.
+    # broker is the outbound bridge to robot.yaml mqtt.remote_broker. Published
+    # on 0.0.0.0, anyone on the LAN/VPN could publish cmd_vel or robot_cmd
+    # (reset an e-stop, reboot) directly, bypassing the webapp login. 9001
+    # (websockets) had no listener and is dropped.
     ports:
       - "127.0.0.1:1883:1883"
     volumes:
@@ -135,6 +135,9 @@ services:
       # LOCALHOST: DDS stays on this host (hardware and nav share the host
       # network). SUBNET only for RViz from a laptop (robot.yaml ros.discovery_range).
       - ROS_AUTOMATIC_DISCOVERY_RANGE=${ROS_AUTOMATIC_DISCOVERY_RANGE:-LOCALHOST}
+      # SUBNET only: extra CycloneDDS peers (robot.yaml ros.dds_peers, comma-
+      # separated); ros_entrypoint.sh adds one <Peer> per entry.
+      - ROS_DDS_PEERS=${ROS_DDS_PEERS:-}
     # Select the robot's hardware launch. The image CMD is cmexaiii-specific, so
     # a non-cmexaiii robot MUST override it here (the baked CMD would otherwise
     # run the mecanum hardware launch regardless of ROBOT).
@@ -161,6 +164,7 @@ services:
       - ROBOT=${ROBOT:-cmexaiii}
       - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-12}
       - ROS_AUTOMATIC_DISCOVERY_RANGE=${ROS_AUTOMATIC_DISCOVERY_RANGE:-LOCALHOST}
+      - ROS_DDS_PEERS=${ROS_DDS_PEERS:-}
       - NAV_MAP=${NAV_MAP:-}
     command: ros2 launch cmeresearch_bringup ${LAUNCH_FILE:-cmexaiii_nav_mapping.launch.py}
     volumes:

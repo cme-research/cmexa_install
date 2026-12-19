@@ -17,6 +17,7 @@ Usage:
   render_config.py --migrate-env .env --config robot.yaml           # .env -> yaml
 """
 import argparse
+import ipaddress
 import os
 import re
 import sys
@@ -46,6 +47,19 @@ DISCOVERY_RANGES = ("LOCALHOST", "SUBNET")
 # Same rule as map_manager (cmeresearch_bringup): the name becomes a file name.
 MAP_NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
 
+# Fleet broker (mqtt.remote_broker) and DDS peers (ros.dds_peers): a host name
+# or an IPv4 address; the broker optionally with :port. They end up in
+# bridge.conf, .compose.env and the generated CycloneDDS config, so only these
+# characters get through. The webapp's robot_config mirrors these rules.
+HOSTNAME_RE = re.compile(
+    r"(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
+    r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*")
+PORT_RE = re.compile(r"[1-9][0-9]{0,4}")
+DEFAULT_BROKER_PORT = 1883
+DDS_PEERS_MAX = 16
+NO_FLEET_BROKER_WARNING = ("WARNING: no fleet broker configured (mqtt.remote_broker) "
+                           "— fleet bridge disabled")
+
 # Allow-lists for everything that reaches .compose.env, bridge.conf, container
 # names or launch commands. The webapp's config page (django_project/
 # robot_config.validate in cmeresearch_amr_webcontrol) enforces the same rules
@@ -61,6 +75,46 @@ DRIVE_TYPES = ("mecanum", "diff")
 # bare 'latest' pass here; deploy.sh rejects them with its own explanation.
 VERSION_RE = re.compile(
     r"[a-z]+-(latest|[0-9]+(\.[0-9]+){0,2}(-[0-9A-Za-z.-]+)?|[0-9a-f]{40})")
+
+
+def is_host(value):
+    """True for a host name or a dotted IPv4 address (nothing else)."""
+    if not isinstance(value, str):
+        return False
+    if re.fullmatch(r"[0-9.]+", value):
+        try:
+            ipaddress.IPv4Address(value)
+            return True
+        except ValueError:
+            return False
+    return bool(HOSTNAME_RE.fullmatch(value))
+
+
+def parse_broker(value):
+    """'host' or 'host:port' -> (host, port); None if it is not valid."""
+    if not isinstance(value, str):
+        return None
+    host, sep, port = value.partition(":")
+    if not is_host(host):
+        return None
+    if not sep:
+        return host, DEFAULT_BROKER_PORT
+    if not PORT_RE.fullmatch(port) or int(port) > 65535:
+        return None
+    return host, int(port)
+
+
+def remote_broker(cfg):
+    """'host:port' of the fleet broker, or '' when none is configured."""
+    value = _section(cfg, "mqtt").get("remote_broker")
+    parsed = None if _absent(value) else parse_broker(value)
+    return f"{parsed[0]}:{parsed[1]}" if parsed else ""
+
+
+def dds_peers(cfg):
+    """ros.dds_peers as a list of hosts ([] when absent)."""
+    peers = _section(cfg, "ros").get("dds_peers")
+    return [p for p in peers if is_host(p)] if isinstance(peers, list) else []
 
 
 def load(path):
@@ -141,6 +195,9 @@ def resolve(cfg):
         "ROBOT_VERSION": robot_version,
         "WEBAPP_VERSION": webapp_version,
         "INPUT_GID": str(host.get("input_gid", "")),
+        # Extra CycloneDDS unicast peers in SUBNET mode (PCs running RViz /
+        # ros2), comma-separated; ros_entrypoint.sh turns them into <Peer>s.
+        "ROS_DDS_PEERS": ",".join(dds_peers(cfg)),
         # brickd has no authentication: loopback only, unless robot.yaml opens
         # it for Brick Viewer during service work (hardware.brickd_lan).
         "BRICKD_LISTEN_ADDRESS": "0.0.0.0" if hardware.get("brickd_lan") is True
@@ -214,7 +271,7 @@ def _validate_allow_lists(cfg):
     Absent fields are fine (resolve() fills in defaults).
     """
     problems = []
-    for name in ("identity", "ros", "images", "host", "hardware", "control", "map"):
+    for name in ("identity", "ros", "images", "host", "hardware", "control", "map", "mqtt"):
         if cfg.get(name) is not None and not isinstance(cfg.get(name), dict):
             problems.append(f"{name} must be a mapping, got {cfg.get(name)!r}.")
     ident, ros = _section(cfg, "identity"), _section(cfg, "ros")
@@ -268,12 +325,46 @@ def _validate_allow_lists(cfg):
     if not _absent(drive) and drive not in DRIVE_TYPES:
         problems.append(
             f"control.drive_type must be one of {', '.join(DRIVE_TYPES)}, got {drive!r}.")
+
+    broker = _section(cfg, "mqtt").get("remote_broker")
+    if not _absent(broker) and parse_broker(broker) is None:
+        problems.append(
+            "mqtt.remote_broker must be a host name or IPv4 address, optionally with\n"
+            f"    :port (e.g. fleet.example.org:1883), got {broker!r}.")
+
+    peers = ros.get("dds_peers")
+    if peers is not None and peers != "":
+        if not isinstance(peers, list):
+            problems.append(
+                f"ros.dds_peers must be a list of host names or IPv4 addresses, got {peers!r}.")
+        elif len(peers) > DDS_PEERS_MAX:
+            problems.append(f"ros.dds_peers may list at most {DDS_PEERS_MAX} hosts.")
+        else:
+            bad = [p for p in peers if not is_host(p)]
+            if bad:
+                problems.append(
+                    "ros.dds_peers may only contain host names or IPv4 addresses "
+                    f"(no ports), got {bad[0]!r}.")
     return problems
+
+
+def warnings(cfg):
+    """Things that deploy but are probably not what the operator wants."""
+    found = []
+    if not remote_broker(cfg):
+        found.append(NO_FLEET_BROKER_WARNING + ".\n"
+                     "    Set mqtt.remote_broker: <host>[:port] in robot.yaml and redeploy.")
+    if (_section(cfg, "ros").get("discovery_range") == "SUBNET"
+            and not dds_peers(cfg)):
+        found.append(
+            "WARNING: ros.discovery_range is SUBNET but ros.dds_peers is empty: only\n"
+            "    PCs that list this robot as a CycloneDDS peer themselves can find it.")
+    return found
 
 
 # What a value in .compose.env may contain. validate() already restricts every
 # field that reaches it; this is the last line of defence for the quoting.
-_ENV_VALUE_RE = re.compile(r"[A-Za-z0-9_.:/@+-]*")
+_ENV_VALUE_RE = re.compile(r"[A-Za-z0-9_.:/@+,-]*")
 
 
 def env_quote(value):
@@ -298,14 +389,36 @@ def emit_env(env, path):
         f.writelines(lines)
 
 
-def render_bridge(robot, instance):
+BRIDGE_BEGIN = "# __FLEET_BRIDGE_BEGIN__"
+BRIDGE_END = "# __FLEET_BRIDGE_END__"
+
+
+def bridge_text(template, robot, instance, broker):
+    """bridge.conf from the template.
+
+    broker is 'host:port' of the fleet broker; '' drops the whole bridge
+    connection (the local broker still runs, nothing goes to the fleet).
+    """
+    head, sep, rest = template.partition(BRIDGE_BEGIN + "\n")
+    section, sep2, tail = rest.partition(BRIDGE_END + "\n")
+    if not (sep and sep2):
+        raise SystemExit("render_config: bridge.conf.template lacks the fleet bridge markers")
+    if broker:
+        section = section.replace("__REMOTE_BROKER__", broker)
+    else:
+        section = ("# Fleet bridge disabled: no mqtt.remote_broker in robot.yaml.\n"
+                   "# Set it and redeploy to connect this robot to the fleet broker.\n")
+    text = head + section + tail
+    return text.replace("__ROBOT_INSTANCE__", instance).replace("__ROBOT__", robot)
+
+
+def render_bridge(robot, instance, broker):
     if not os.path.exists(BRIDGE_TEMPLATE):
         return
     with open(BRIDGE_TEMPLATE) as f:
-        text = f.read()
-    text = text.replace("__ROBOT_INSTANCE__", instance).replace("__ROBOT__", robot)
+        template = f.read()
     with open(BRIDGE_OUT, "w") as f:
-        f.write(text)
+        f.write(bridge_text(template, robot, instance, broker))
 
 
 # Map flat .env keys -> dotted robot.yaml paths (for one-shot migration).
@@ -374,11 +487,13 @@ def main():
         if problems:
             raise SystemExit("ERROR: robot.yaml is incomplete or invalid, nothing was deployed:\n"
                              + "\n".join(f"  - {p}" for p in problems))
+        for warning in warnings(cfg):
+            print(warning, file=sys.stderr)
     if args.emit_env:
         emit_env(env, args.emit_env)
 
     if args.render_bridge:
-        render_bridge(env["ROBOT"], env["ROBOT_INSTANCE"])
+        render_bridge(env["ROBOT"], env["ROBOT_INSTANCE"], remote_broker(cfg))
 
     if args.print is not None:
         keys = args.print or list(env.keys())
