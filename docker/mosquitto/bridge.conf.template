@@ -1,7 +1,8 @@
 # =============================================================================
 # Mosquitto Bridge Configuration
 # Local broker bridging to remote broker
-# Place at: /etc/mosquitto/conf.d/bridge.conf
+# Rendered by scripts/render_config.py into docker/mosquitto/bridge.conf
+# (generated, not in git).
 # =============================================================================
 
 # ── Local broker listener ────────────────────────────────────────────────────
@@ -16,10 +17,14 @@ listener 1883
 allow_anonymous true
 
 # ── Bridge connection ─────────────────────────────────────────────────────────
+# render_config.py keeps the lines between the two markers only when robot.yaml
+# sets mqtt.remote_broker (<host>[:port]); without it the bridge is left out and
+# only the local broker runs. Keep the markers on their own lines.
+# __FLEET_BRIDGE_BEGIN__
 connection bridge_to_remote
 
-# Remote broker address and port
-address 10.8.0.1:1883
+# Fleet broker address and port (robot.yaml mqtt.remote_broker)
+address __REMOTE_BROKER__
 
 # Bridge protocol version (mqttv311 recommended for compatibility)
 bridge_protocol_version mqttv311
@@ -74,3 +79,4 @@ notifications false
 # bridge_cafile /etc/mosquitto/certs/ca.crt
 # bridge_certfile /etc/mosquitto/certs/client.crt
 # bridge_keyfile /etc/mosquitto/certs/client.key
+# __FLEET_BRIDGE_END__

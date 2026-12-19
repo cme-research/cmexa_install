@@ -23,6 +23,8 @@ migrated from an old `.env`). Check the fields marked `CHECK`:
 | `ros.domain_id` | different on every robot (cmexa 11, cmexaiii 12, cmexamini 13) |
 | `ros.nav_enabled` | also start the nav container |
 | `ros.discovery_range` | `LOCALHOST` (default) or `SUBNET` for RViz from a laptop |
+| `ros.dds_peers` | SUBNET only: list of the laptops' IPs / host names (DDS unicast peers) |
+| `mqtt.remote_broker` | fleet broker, `<host>[:port]`; empty: no fleet bridge (deploy.sh warns) |
 | `hardware.brickd_lan` | `false` (default); `true` opens brickd to the LAN for Brick Viewer |
 | `host.input_gid` | `getent group input \| cut -d: -f3` on that robot; joystick access |
 
@@ -36,8 +38,9 @@ with values outside the allowed set and deploys nothing: `identity.robot`
 one of the three robots, `identity.instance` `[a-z0-9][a-z0-9-]{0,62}`,
 `identity.name` at most 64 characters without line breaks or other control
 characters, `ros.domain_id` 0–101, `ros.discovery_range` LOCALHOST/SUBNET,
-`hardware.brickd_lan` true/false, plus launch file, map and image version
-names. `.compose.env` holds only single-quoted, allow-listed values, and
+`hardware.brickd_lan` true/false, `mqtt.remote_broker` a host name or IPv4
+address with optional `:port`, `ros.dds_peers` at most 16 host names or IPv4
+addresses, plus launch file, map and image version names. `.compose.env` holds only single-quoted, allow-listed values, and
 deploy.sh parses it instead of sourcing it.
 
 ## Web login
@@ -60,9 +63,46 @@ ROS 2 (DDS) stays on the robot: `ros.discovery_range: LOCALHOST` (default)
 binds the hardware and nav containers to loopback; they share the host network
 and still see each other, and `docker exec … ros2 topic list` on the robot
 works. For RViz or `ros2` from a laptop set `ros.discovery_range: SUBNET` and
-run `bash deploy.sh` (README: "Connecting a Linux PC"). Anyone on that network
-can then publish to the robot, `cmd_vel` included. Set it back to `LOCALHOST`
-and redeploy when done.
+list the laptop under `ros.dds_peers`, then run `bash deploy.sh` (README:
+"Connecting a Linux PC"). Anyone on that network can then publish to the
+robot, `cmd_vel` included. Set it back to `LOCALHOST` and redeploy when done.
+
+## Fleet broker and DDS peers: no addresses in the repo
+
+This repo is public, so no network addresses are shipped in it. Each robot
+names them in its own `robot.yaml`:
+
+```yaml
+mqtt:
+  remote_broker: <fleet-broker-host>:1883   # fleet bridge; port optional (1883)
+ros:
+  dds_peers: [192.0.2.20]                    # SUBNET only: the service laptop(s)
+```
+
+- `mqtt.remote_broker` is rendered into the `address` line of the mosquitto
+  `bridge.conf`. Without it the bridge section is left out: the local broker,
+  the webapp and the robot keep working, but nothing reaches the fleet, and
+  `render_config.py` / `deploy.sh` print
+  `WARNING: no fleet broker configured (mqtt.remote_broker) — fleet bridge disabled`.
+- `ros.dds_peers` becomes `ROS_DDS_PEERS` in `.compose.env`; in SUBNET mode
+  `docker/ros_entrypoint.sh` writes the CycloneDDS config at container start
+  (`localhost` plus one `<Peer>` per entry). LOCALHOST mode ignores it.
+
+**Robots deployed before this change** (once per robot, before the next
+`deploy.sh`):
+
+1. The rendered `docker/mosquitto/bridge.conf` is no longer tracked in git, and
+   the robot's copy differs from the old tracked one, so `git pull` stops with
+   "Your local changes … would be overwritten". Run
+   `git checkout -- docker/mosquitto/bridge.conf` first (deploy.sh renders it
+   again), then `git pull`.
+2. Check that `robot.yaml` has `mqtt.remote_broker` with the fleet broker
+   (robots seeded from an older `robot.example.yaml` have it already, robots
+   migrated from `.env` do not). Without it the fleet bridge is off after the
+   deploy.
+3. Robots that use `ros.discovery_range: SUBNET`: add the laptops to
+   `ros.dds_peers`. The old images had one laptop address built in; new
+   images only know `localhost` and `ros.dds_peers`.
 
 ## Service work: Brick Viewer
 

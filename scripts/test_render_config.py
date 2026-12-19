@@ -239,13 +239,135 @@ for cfg, robot in ((example, "cmexaiii"), ({**example, **mini}, "cmexamini")):
 
 # --- fleet bridge: robot_cmd arrives from the fleet broker, no echo loop ---
 with open(rc.BRIDGE_TEMPLATE) as f:
-    bridge = f.read().replace("__ROBOT_INSTANCE__", "cmexamini-001")
+    template = f.read()
+bridge = rc.bridge_text(template, "cmexamini", "cmexamini-001", "fleet.example.org:1883")
 rules = [line.split() for line in bridge.splitlines() if line.startswith("topic ")]
 check("bridge inbound rules", [r for r in rules if r[2] == "in"],
       [["topic", "robot_cmd", "in", "1", "cmeresearch/cmexamini-001/",
         "cmeresearch/cmexamini-001/cmd/"]])
 check("bridge outbound rules", [r for r in rules if r[2] == "out"],
       [["topic", "cmeresearch/cmexamini-001/#", "out", "1"]])
+
+
+# --- fleet broker: from robot.yaml mqtt.remote_broker, bridge off without it ---
+def conf_lines(text):
+    return [line for line in text.splitlines() if line and not line.startswith("#")]
+
+
+on = conf_lines(bridge)
+check("bridge address", [line for line in on if line.startswith("address ")],
+      ["address fleet.example.org:1883"])
+check("bridge connection", [line for line in on if line.startswith("connection ")],
+      ["connection bridge_to_remote"])
+check("bridge client id", "remote_clientid cmexamini_bridge" in on, True)
+check("bridge no placeholders", [line for line in on if "__" in line], [])
+off = conf_lines(rc.bridge_text(template, "cmexamini", "cmexamini-001", ""))
+check("bridge off: local listener", off[:2], ["listener 1883", "allow_anonymous true"])
+check("bridge off: no bridge lines",
+      [line for line in off if line.split()[0] in ("connection", "address", "topic",
+                                                   "remote_clientid")], [])
+check("bridge off: no placeholders", [line for line in off if "__" in line], [])
+check("bridge template has no LAN address",
+      re.findall(r"\b(?:10|192\.168|172\.(?:1[6-9]|2[0-9]|3[01]))\.[0-9]+\.[0-9]+", template),
+      [])
+
+for value, want in (("fleet.example.org:1883", "fleet.example.org:1883"),
+                    ("192.0.2.10", "192.0.2.10:1883"), ("192.0.2.10:8883", "192.0.2.10:8883"),
+                    ("broker", "broker:1883"), ("", ""), (None, "")):
+    check(f"remote_broker {value!r}", rc.remote_broker({"mqtt": {"remote_broker": value}}),
+          want)
+check("remote_broker absent", rc.remote_broker({}), "")
+GOOD_BROKERS = ["fleet.example.org:1883", "192.0.2.10", "192.0.2.10:65535", "a", "a-b.c1",
+                "", None]
+BAD_BROKERS = ["192.0.2.300", "192.0.2", "1.2.3.4.5", "host:0", "host:65536", "host:01",
+               "host:", ":1883", "-host", "host-", "a..b", "host:1883:1", "a b",
+               "host;reboot", "host\n", "$(id)", "h_st", "x" * 64, "[2001:db8::1]:1883",
+               1883, True, ["host"]]
+for value in GOOD_BROKERS:
+    check(f"good mqtt.remote_broker={value!r}",
+          rc.validate(with_field("mqtt.remote_broker", value)), [])
+for value in BAD_BROKERS:
+    check(f"bad mqtt.remote_broker={value!r}",
+          [p.split()[0] for p in rc.validate(with_field("mqtt.remote_broker", value))],
+          ["mqtt.remote_broker"])
+check("mqtt not a mapping", len(rc.validate({**BASE, "mqtt": "x"})), 1)
+
+
+check("warn no broker", [w.startswith(rc.NO_FLEET_BROKER_WARNING) for w in rc.warnings({})],
+      [True])
+check("no warning with broker",
+      rc.warnings({"mqtt": {"remote_broker": "fleet.example.org"}}), [])
+
+# --- DDS peers (SUBNET): robot.yaml ros.dds_peers -> ROS_DDS_PEERS ---
+check("dds_peers absent", rc.resolve({})["ROS_DDS_PEERS"], "")
+check("dds_peers", rc.resolve({"ros": {"dds_peers": ["192.0.2.20", "laptop.local"]}})
+      ["ROS_DDS_PEERS"], "192.0.2.20,laptop.local")
+check("dds_peers quoted", rc.env_quote("192.0.2.20,laptop.local"),
+      "'192.0.2.20,laptop.local'")
+for value in (["192.0.2.20"], ["a", "b.example.org"], [], None, "", ["x"] * 16):
+    check(f"good ros.dds_peers={value!r}", rc.validate(with_field("ros.dds_peers", value)), [])
+for value in ("192.0.2.20", ["192.0.2.20:7400"], ["a b"], ["a,b"], ["$(id)"], [7],
+              ["192.0.2.256"], ["x"] * 17, {"a": 1}, [None]):
+    check(f"bad ros.dds_peers={value!r}",
+          [p.split()[0] for p in rc.validate(with_field("ros.dds_peers", value))],
+          ["ros.dds_peers"])
+subnet = {"mqtt": {"remote_broker": "b"}, "ros": {"discovery_range": "SUBNET"}}
+check("warn subnet without peers", len(rc.warnings(subnet)), 1)
+subnet["ros"]["dds_peers"] = ["192.0.2.20"]
+check("no warning subnet with peers", rc.warnings(subnet), [])
+
+# --- render_config CLI: bridge rendered or disabled, with a warning ---
+with tempfile.TemporaryDirectory() as tmp:
+    cfg_path, out = os.path.join(tmp, "robot.yaml"), os.path.join(tmp, "bridge.conf")
+    saved = rc.BRIDGE_OUT
+    for yaml_mqtt, want_address, want_warn in (
+            ("mqtt:\n  remote_broker: 192.0.2.10:1883\n", "address 192.0.2.10:1883", False),
+            ("mqtt:\n  remote_broker: ''\n", None, True),
+            ("", None, True)):
+        with open(cfg_path, "w") as f:
+            f.write("host:\n  input_gid: 102\nros:\n  domain_id: 12\n" + yaml_mqtt)
+        run = subprocess.run(
+            [sys.executable, "-c",
+             "import sys, render_config as rc; rc.BRIDGE_OUT = sys.argv[1]; "
+             "sys.argv = ['render_config', '--config', sys.argv[2], '--render-bridge']; "
+             "rc.main()", out, cfg_path],
+            cwd=os.path.dirname(rc.__file__), capture_output=True, text=True)
+        with open(out) as f:
+            lines = conf_lines(f.read())
+        check(f"cli bridge {yaml_mqtt!r} rc", run.returncode, 0)
+        check(f"cli bridge {yaml_mqtt!r} address",
+              [line for line in lines if line.startswith("address ")],
+              [want_address] if want_address else [])
+        check(f"cli bridge {yaml_mqtt!r} warning",
+              rc.NO_FLEET_BROKER_WARNING in run.stderr, want_warn)
+
+# --- ros_entrypoint.sh: SUBNET CycloneDDS config with one <Peer> per entry ---
+import xml.etree.ElementTree as ET  # noqa: E402
+with open(os.path.join(rc.REPO_ROOT, "docker/ros_entrypoint.sh")) as f:
+    entrypoint = f.read()
+func = re.search(r"^_cmexa_subnet_dds_config\(\) \{\n.*?^\}\n", entrypoint, re.M | re.S).group(0)
+ns = {"c": "https://cdds.io/config"}
+with tempfile.TemporaryDirectory() as tmp:
+    for peers_env, want in (("", ["localhost"]),
+                            ("192.0.2.20", ["localhost", "192.0.2.20"]),
+                            ("192.0.2.20,laptop.local", ["localhost", "192.0.2.20",
+                                                         "laptop.local"]),
+                            ('a,"/><x/>,b', ["localhost", "a", "b"])):
+        out = os.path.join(tmp, "subnet.xml")
+        run = subprocess.run(
+            ["bash", "-c", func + "_cmexa_subnet_dds_config"],
+            env={"PATH": os.environ["PATH"], "ROS_DDS_PEERS": peers_env,
+                 "CYCLONEDDS_SUBNET_TEMPLATE": os.path.join(rc.REPO_ROOT,
+                                                            "docker/cyclonedds.xml"),
+                 "CYCLONEDDS_SUBNET_CONFIG": out},
+            capture_output=True, text=True)
+        check(f"entrypoint peers {peers_env!r} rc", (run.returncode, run.stdout.strip()),
+              (0, out))
+        root = ET.parse(out).getroot()
+        check(f"entrypoint peers {peers_env!r}",
+              [p.get("address") for p in root.iterfind(".//c:Peers/c:Peer", ns)], want)
+        check(f"entrypoint multicast {peers_env!r}",
+              root.findtext(".//c:General/c:AllowMulticast", namespaces=ns), "false")
 
 if failures:
     print("FAIL:")

@@ -238,13 +238,13 @@ python3 "$RENDER" --config "$CONFIG_FILE" \
 # env-file in docker compose interpolation.
 ENV_KEYS="ROBOT ROBOT_INSTANCE ROS_DOMAIN_ID ROS_AUTOMATIC_DISCOVERY_RANGE ROBOT_ENV
 LAUNCH_FILE HARDWARE_LAUNCH_FILE NAV_MAP NAV_ENABLED ROBOT_VERSION WEBAPP_VERSION
-INPUT_GID BRICKD_LISTEN_ADDRESS"
+INPUT_GID BRICKD_LISTEN_ADDRESS ROS_DDS_PEERS"
 ENV_KEYS="${ENV_KEYS//$'\n'/ }"
 load_env_file() {
   local line key value
   while IFS= read -r line || [ -n "$line" ]; do
     case "$line" in ''|'#'*) continue ;; esac
-    if [[ "$line" =~ ^([A-Z][A-Z0-9_]*)=\'([A-Za-z0-9_.:/@+-]*)\'$ ]]; then
+    if [[ "$line" =~ ^([A-Z][A-Z0-9_]*)=\'([A-Za-z0-9_.:/@+,-]*)\'$ ]]; then
       key="${BASH_REMATCH[1]}"
       value="${BASH_REMATCH[2]}"
       # Only the keys render_config writes (never PATH, DEPLOY_DIR, ...).
@@ -310,3 +310,11 @@ apply_web_password
 echo ""
 echo "==> Done. Running services:"
 docker compose --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" "${PROFILE_ARGS[@]}" ps
+
+# Repeated at the end so it does not scroll away: render_config leaves the
+# bridge section out of bridge.conf when robot.yaml has no mqtt.remote_broker.
+if ! grep -q '^connection ' docker/mosquitto/bridge.conf; then
+  echo "" >&2
+  echo "WARNING: no fleet broker configured (mqtt.remote_broker) — fleet bridge disabled." >&2
+  echo "         Set mqtt.remote_broker: <host>[:port] in robot.yaml and run deploy.sh again." >&2
+fi
