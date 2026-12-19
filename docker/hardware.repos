@@ -14,7 +14,7 @@ repositories:
   cmeresearch_robot_state:
     type: git
     url: https://github.com/cme-research/cmeresearch_robot_state.git
-    version: 4d97e0d0a290db04400db338a63858b3794d4401
+    version: fd127ebdf4e1298a511d1e21fb845d0bc40f746e
   cmeresearch_stepper_driver:
     type: git
     url: https://github.com/cme-research/cmeresearch_stepper_driver.git
