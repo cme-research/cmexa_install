@@ -39,6 +39,10 @@ DEFAULTS = {
 }
 
 
+# DDS discovery of the hardware/nav containers. LOCALHOST keeps it on the
+# robot; SUBNET is for RViz / ros2 CLI from a laptop during service work.
+DISCOVERY_RANGES = ("LOCALHOST", "SUBNET")
+
 # Same rule as map_manager (cmeresearch_bringup): the name becomes a file name.
 MAP_NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
 
@@ -89,6 +93,7 @@ def resolve(cfg):
     robot = ident.get("robot") or DEFAULTS["robot"]
     instance = ident.get("instance") or f"{robot}-001"
     domain = ros.get("domain_id", DEFAULTS["domain_id"])
+    discovery_range = ros.get("discovery_range") or DISCOVERY_RANGES[0]
     robot_env = ros.get("robot_env") or DEFAULTS["robot_env"]
 
     # nav launch: use the authored value only if it belongs to this robot,
@@ -109,6 +114,7 @@ def resolve(cfg):
         "ROBOT": robot,
         "ROBOT_INSTANCE": instance,
         "ROS_DOMAIN_ID": str(domain),
+        "ROS_AUTOMATIC_DISCOVERY_RANGE": str(discovery_range),
         "ROBOT_ENV": robot_env,
         "LAUNCH_FILE": nav_launch,
         "HARDWARE_LAUNCH_FILE": hardware_launch,
@@ -159,6 +165,10 @@ def validate(cfg):
             f"ros.domain_id {state}. Every AGV on a network needs its own\n"
             "    (cmexa: 11, cmexaiii: 12, cmexamini: 13). Set it with deploy.sh --domain <id>\n"
             "    or in robot.yaml.")
+    discovery = (cfg.get("ros") or {}).get("discovery_range")
+    if discovery not in (None, "") and discovery not in DISCOVERY_RANGES:
+        problems.append(
+            f"ros.discovery_range must be LOCALHOST or SUBNET, got {discovery!r}.")
     nav = (cfg.get("ros") or {}).get("nav_enabled")
     if nav not in (None, "") and not isinstance(nav, bool):
         problems.append(f"ros.nav_enabled must be true or false, got {nav!r}.")

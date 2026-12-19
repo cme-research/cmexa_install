@@ -19,6 +19,9 @@ identity:
 ros:
   domain_id: 12                # CHECK: 0-101, different for every AGV (cmexa 11, cmexaiii 12, cmexamini 13);
                                # on a shared domain, driving one AGV can move the other
+  discovery_range: LOCALHOST   # LOCALHOST: ROS 2/DDS stays on the robot (default).
+                               # SUBNET: visible on the LAN, for RViz / ros2 CLI from a
+                               # laptop during service work; set back to LOCALHOST after.
   nav_enabled: false           # CHECK: true -> deploy.sh also starts the nav container
   nav_launch: cmexaiii_nav_mapping.launch.py   # <robot>_nav_mapping | <robot>_nav_localization
   nav_map: ""                  # saved map to load in localization; empty -> <robot>_house
@@ -99,6 +102,7 @@ map:
 #
 # ros:
 #   domain_id: 13
+#   discovery_range: LOCALHOST
 #   nav_enabled: false
 #   nav_launch: cmexamini_nav_mapping.launch.py
 #   nav_map: ""

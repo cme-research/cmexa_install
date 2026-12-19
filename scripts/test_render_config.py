@@ -84,6 +84,16 @@ check("nav_enabled absent", rc.resolve({})["NAV_ENABLED"], "false")
 bad_nav = {"host": {"input_gid": 102}, "ros": {"domain_id": 12, "nav_enabled": "maybe"}}
 check("bad nav_enabled", len(rc.validate(bad_nav)), 1)
 
+# --- DDS discovery: LOCALHOST unless ros.discovery_range is SUBNET ---
+for value, want in (("SUBNET", "SUBNET"), ("LOCALHOST", "LOCALHOST"), (None, "LOCALHOST"),
+                    ("", "LOCALHOST")):
+    env = rc.resolve({"ros": {"discovery_range": value}})
+    check(f"discovery_range {value!r}", env["ROS_AUTOMATIC_DISCOVERY_RANGE"], want)
+for value, count in (("SUBNET", 0), ("LOCALHOST", 0), (None, 0), ("subnet", 1),
+                     ("SYSTEM_DEFAULT", 1), ("OFF", 1), (True, 1)):
+    cfg = {"host": {"input_gid": 102}, "ros": {"domain_id": 12, "discovery_range": value}}
+    check(f"validate discovery_range {value!r}", len(rc.validate(cfg)), count)
+
 # --- brickd: loopback unless hardware.brickd_lan is true ---
 for value, want in ((True, "0.0.0.0"), (False, "127.0.0.1"), (None, "127.0.0.1"),
                     ("true", "127.0.0.1")):

@@ -132,6 +132,9 @@ services:
       - ROBOT=${ROBOT:-cmexaiii}
       - ROBOT_ENV=${ROBOT_ENV:-house}
       - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-12}
+      # LOCALHOST: DDS stays on this host (hardware and nav share the host
+      # network). SUBNET only for RViz from a laptop (robot.yaml ros.discovery_range).
+      - ROS_AUTOMATIC_DISCOVERY_RANGE=${ROS_AUTOMATIC_DISCOVERY_RANGE:-LOCALHOST}
     # Select the robot's hardware launch. The image CMD is cmexaiii-specific, so
     # a non-cmexaiii robot MUST override it here (the baked CMD would otherwise
     # run the mecanum hardware launch regardless of ROBOT).
@@ -157,6 +160,7 @@ services:
     environment:
       - ROBOT=${ROBOT:-cmexaiii}
       - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-12}
+      - ROS_AUTOMATIC_DISCOVERY_RANGE=${ROS_AUTOMATIC_DISCOVERY_RANGE:-LOCALHOST}
       - NAV_MAP=${NAV_MAP:-}
     command: ros2 launch cmeresearch_bringup ${LAUNCH_FILE:-cmexaiii_nav_mapping.launch.py}
     volumes:

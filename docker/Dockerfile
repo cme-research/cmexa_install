@@ -107,7 +107,7 @@ COPY ros_entrypoint.sh /
 RUN chmod +x /ros_entrypoint.sh
 
 # cyclonedds for multi machine communication
-COPY cyclonedds.xml /
+COPY cyclonedds.xml cyclonedds_localhost.xml /
 RUN chmod +x /cyclonedds.xml
 
 
