@@ -31,6 +31,15 @@ The mini needs the diff-drive blocks at the end of `robot.example.yaml`
 
 Don't edit `.compose.env`, `bridge.conf` or `.env` by hand; they are generated.
 
+`render_config.py` (deploy.sh and the webapp's Apply) refuses a robot.yaml
+with values outside the allowed set and deploys nothing: `identity.robot`
+one of the three robots, `identity.instance` `[a-z0-9][a-z0-9-]{0,62}`,
+`identity.name` at most 64 characters without line breaks or other control
+characters, `ros.domain_id` 0–101, `ros.discovery_range` LOCALHOST/SUBNET,
+`hardware.brickd_lan` true/false, plus launch file, map and image version
+names. `.compose.env` holds only single-quoted, allow-listed values, and
+deploy.sh parses it instead of sourcing it.
+
 ## Web login
 
 There is no default password. The first `deploy.sh` run on a host generates a

@@ -232,10 +232,35 @@ python3 "$RENDER" --config "$CONFIG_FILE" \
   --emit-env "$ENV_FILE" --render-bridge
 
 # Load the resolved values for this script's own logic (echo, nav cleanup).
-set -a
-# shellcheck disable=SC1090
-. "$ENV_FILE"
-set +a
+# Parsed, not sourced: a value must never run as shell code. render_config
+# writes KEY='value' with allow-listed characters only; anything else stops
+# here. Exported so a stale variable in the caller's shell can't override the
+# env-file in docker compose interpolation.
+ENV_KEYS="ROBOT ROBOT_INSTANCE ROS_DOMAIN_ID ROS_AUTOMATIC_DISCOVERY_RANGE ROBOT_ENV
+LAUNCH_FILE HARDWARE_LAUNCH_FILE NAV_MAP NAV_ENABLED ROBOT_VERSION WEBAPP_VERSION
+INPUT_GID BRICKD_LISTEN_ADDRESS"
+ENV_KEYS="${ENV_KEYS//$'\n'/ }"
+load_env_file() {
+  local line key value
+  while IFS= read -r line || [ -n "$line" ]; do
+    case "$line" in ''|'#'*) continue ;; esac
+    if [[ "$line" =~ ^([A-Z][A-Z0-9_]*)=\'([A-Za-z0-9_.:/@+-]*)\'$ ]]; then
+      key="${BASH_REMATCH[1]}"
+      value="${BASH_REMATCH[2]}"
+      # Only the keys render_config writes (never PATH, DEPLOY_DIR, ...).
+      case " ${ENV_KEYS} " in
+        *" ${key} "*) ;;
+        *) echo "ERROR: unexpected key ${key} in ${ENV_FILE}" >&2; exit 1 ;;
+      esac
+      printf -v "$key" '%s' "$value"
+      export "${key?}"
+    else
+      echo "ERROR: unexpected line in ${ENV_FILE}: ${line}" >&2
+      exit 1
+    fi
+  done < "$1"
+}
+load_env_file "$ENV_FILE"
 
 validate_version "ROBOT_VERSION"  "${ROBOT_VERSION:-}"
 validate_version "WEBAPP_VERSION" "${WEBAPP_VERSION:-}"
@@ -244,7 +269,8 @@ validate_version "WEBAPP_VERSION" "${WEBAPP_VERSION:-}"
 ensure_web_secret
 
 COMPOSE_FILE="docker-compose.prod.yml"
-USE_NAV="${NAV_ENABLED}"
+USE_NAV=false
+[ "${NAV_ENABLED:-false}" = true ] && USE_NAV=true
 
 PROFILE_ARGS=()
 if $USE_NAV; then
