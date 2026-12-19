@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.10.0](https://github.com/cme-research/cmexa_install/compare/jazzy-v0.9.0...jazzy-v0.10.0) (2026-12-19)
+
+
+### Neue Features
+
+* promote CMEXA robot, SI units in the stepper messages, cmexamini odometry to jazzy ([f46f255](https://github.com/cme-research/cmexa_install/commit/f46f2557a4abc1d0f1e1aecfdf56234199f939ae))
+* **repos:** CMEXA robot, SI units in the stepper messages, cmexamini odometry ([88cbc3d](https://github.com/cme-research/cmexa_install/commit/88cbc3d16ed653e71862d390619142f7cf83c60d))
+* **repos:** CMEXA robot, SI units in the stepper messages, cmexamini odometry ([1320385](https://github.com/cme-research/cmexa_install/commit/1320385eeea0777417d602b6c0b9f09525445c07))
+
+
+### Bug Fixes
+
+* **docker:** skip the other container's rosdep keys ([31181ac](https://github.com/cme-research/cmexa_install/commit/31181ac0cdb622a5ecd9a77d79e353fe8c131dd8))
+* **docker:** skip the other container's rosdep keys ([5e02c10](https://github.com/cme-research/cmexa_install/commit/5e02c103a470b109c899418130547386a49275e9))
+
+
+### Dokumentation
+
+* CMEXA as a third robot ([a71bcab](https://github.com/cme-research/cmexa_install/commit/a71bcabfb147f20f087652c4c5f70f5e8a7718ed))
+* CMEXA as a third robot ([607fb90](https://github.com/cme-research/cmexa_install/commit/607fb9057f9958540b9f82ec03725590ddd63c4d))
+* coding conventions with C++/Python split and ROS 2 coding skills ([70b336a](https://github.com/cme-research/cmexa_install/commit/70b336a2a50cad0e891adb841b4fca862683fd22))
+* developer guide, Claude skills and nav simulation for the ROS stack ([5f8aeab](https://github.com/cme-research/cmexa_install/commit/5f8aeabd64cd514cc649971dc3d575b853d6a9bc))
+* developer guide, Claude skills and nav simulation for the ROS stack ([1232ebc](https://github.com/cme-research/cmexa_install/commit/1232ebcd53fd4231f3ac77521c44867798cfbeaa))
+* license rule GPL-3.0-only for own repos ([6bcc937](https://github.com/cme-research/cmexa_install/commit/6bcc9375b54e76a2d65c5302746825d7201732a8))
+* tools/sim covers cmexa ([c339141](https://github.com/cme-research/cmexa_install/commit/c33914163f17af90aaf56aeda2f1a969fdceadd1))
+* tools/sim covers cmexa ([3a22222](https://github.com/cme-research/cmexa_install/commit/3a2222290d332834e7cf7cbdcadd18f69fbe262b))
+
 ## [0.9.0](https://github.com/cme-research/cmexa_install/compare/jazzy-v0.8.4...jazzy-v0.9.0) (2026-12-11)
 
 
