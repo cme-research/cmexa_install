@@ -45,6 +45,8 @@ services:
       - 'c 189:* rmw'
     volumes:
       - /dev/bus/usb:/dev/bus/usb
+    environment:
+      - BRICKD_LISTEN_ADDRESS=${BRICKD_LISTEN_ADDRESS:-127.0.0.1}
 
   hardware:
     image: cmeresearch/cmexaiii-hardware:test

@@ -43,6 +43,15 @@ shared login `robot` with its default password; log in as `admin` from then on.
   password fails (webapp image too old), deploy.sh warns and retries on the
   next deploy.
 
+## Service work: Brick Viewer
+
+brickd (TinkerForge, port 4223) has no password, so it listens on 127.0.0.1
+only; the wheel drivers in the hardware container reach it there. To use Brick
+Viewer from a laptop, set `hardware.brickd_lan: true` in robot.yaml and run
+`bash deploy.sh`; brickd then listens on the LAN and anyone on that network can
+drive the wheels. Set it back to `false` and redeploy when done.
+(brickd authentication needs support in the wheel drivers and is a follow-up.)
+
 ## Useful commands on a robot
 
 ```bash

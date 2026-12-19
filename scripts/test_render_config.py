@@ -84,6 +84,17 @@ check("nav_enabled absent", rc.resolve({})["NAV_ENABLED"], "false")
 bad_nav = {"host": {"input_gid": 102}, "ros": {"domain_id": 12, "nav_enabled": "maybe"}}
 check("bad nav_enabled", len(rc.validate(bad_nav)), 1)
 
+# --- brickd: loopback unless hardware.brickd_lan is true ---
+for value, want in ((True, "0.0.0.0"), (False, "127.0.0.1"), (None, "127.0.0.1"),
+                    ("true", "127.0.0.1")):
+    env = rc.resolve({"hardware": {"brickd_lan": value}})
+    check(f"brickd_lan {value!r}", env["BRICKD_LISTEN_ADDRESS"], want)
+check("brickd_lan absent", rc.resolve({})["BRICKD_LISTEN_ADDRESS"], "127.0.0.1")
+for value, count in ((True, 0), (False, 0), (None, 0), ("yes", 1), (1, 1)):
+    cfg = {"host": {"input_gid": 102}, "ros": {"domain_id": 12},
+           "hardware": {"brickd_lan": value}}
+    check(f"validate brickd_lan {value!r}", len(rc.validate(cfg)), count)
+
 # --- saved map for localization ---
 check("nav_map default", rc.resolve({"identity": {"robot": "cmexamini"}})["NAV_MAP"],
       "cmexamini_house")

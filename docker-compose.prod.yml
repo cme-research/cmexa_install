@@ -104,6 +104,11 @@ services:
       - 'c 189:* rmw'
     volumes:
       - /dev/bus/usb:/dev/bus/usb
+    environment:
+      # brickd has no authentication: 127.0.0.1 only (the drivers in the
+      # host-networked hardware container connect to localhost:4223).
+      # 0.0.0.0 only with robot.yaml hardware.brickd_lan: true (service work).
+      - BRICKD_LISTEN_ADDRESS=${BRICKD_LISTEN_ADDRESS:-127.0.0.1}
 
   hardware:
     image: ghcr.io/cme-research/cmexa_hardware:${ROBOT_VERSION:?ROBOT_VERSION must be set (e.g. jazzy-0.1.0); run deploy.sh --version <distro>-<semver>}

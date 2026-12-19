@@ -84,6 +84,7 @@ def resolve(cfg):
     ros = cfg.get("ros", {}) or {}
     images = cfg.get("images", {}) or {}
     host = cfg.get("host", {}) or {}
+    hardware = cfg.get("hardware", {}) or {}
 
     robot = ident.get("robot") or DEFAULTS["robot"]
     instance = ident.get("instance") or f"{robot}-001"
@@ -118,6 +119,10 @@ def resolve(cfg):
         "ROBOT_VERSION": robot_version,
         "WEBAPP_VERSION": webapp_version,
         "INPUT_GID": str(host.get("input_gid", "")),
+        # brickd has no authentication: loopback only, unless robot.yaml opens
+        # it for Brick Viewer during service work (hardware.brickd_lan).
+        "BRICKD_LISTEN_ADDRESS": "0.0.0.0" if hardware.get("brickd_lan") is True
+                                 else "127.0.0.1",
     }
 
 
@@ -157,6 +162,9 @@ def validate(cfg):
     nav = (cfg.get("ros") or {}).get("nav_enabled")
     if nav not in (None, "") and not isinstance(nav, bool):
         problems.append(f"ros.nav_enabled must be true or false, got {nav!r}.")
+    brickd_lan = (cfg.get("hardware") or {}).get("brickd_lan")
+    if brickd_lan not in (None, "") and not isinstance(brickd_lan, bool):
+        problems.append(f"hardware.brickd_lan must be true or false, got {brickd_lan!r}.")
     nav_map = (cfg.get("ros") or {}).get("nav_map")
     if nav_map not in (None, "") and not MAP_NAME_RE.fullmatch(str(nav_map)):
         problems.append(
