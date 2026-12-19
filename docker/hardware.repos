@@ -2,27 +2,27 @@ repositories:
   cmeresearch_bringup:
     type: git
     url: https://github.com/cme-research/cmeresearch_bringup.git
-    version: 2f296467fffcb94d699c1d465e19bc3ad66d19ad
+    version: e2a31d0938ed859f0627f7972bbe87706d57d062
   cmeresearch_description:
     type: git
     url: https://github.com/cme-research/cmeresearch_description.git
-    version: e336a7c84a440b872483a35cc1e8dd48c152d3b4
+    version: 77d6d7c09ef34e7421646c03f752b7054962410d
   cmeresearch_msgs:
     type: git
     url: https://github.com/cme-research/cmeresearch_msgs.git
-    version: de638389f9e49a70dfdcbe4bd3723a20f660b146
+    version: 0a5c299206e384cf7c4d4b6ff462f8a100192df2
   cmeresearch_robot_state:
     type: git
     url: https://github.com/cme-research/cmeresearch_robot_state.git
-    version: 4f15480cb1ef30de6b3f0705a8ccf81957367a1a
+    version: 4d97e0d0a290db04400db338a63858b3794d4401
   cmeresearch_stepper_driver:
     type: git
     url: https://github.com/cme-research/cmeresearch_stepper_driver.git
-    version: 301ebc4718efb995f66f1a2dbfb0535f33844419
+    version: cd4a3bccb3fec2cc22e29c02c9f3997843fb764f
   cmexa_base:
     type: git
     url: https://github.com/cme-research/cmexa_base.git
-    version: 93cab8498b0ddf955b7fbaf65c3cb037c1dcd9c2
+    version: 54cb1f96005a63ff662471c5b92caefef6a68156
   joy2twist:
     type: git
     url: https://github.com/cme-research/joy2twist.git
