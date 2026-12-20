@@ -33,8 +33,9 @@ services:
       # docker-compose.prod.yml, where deploy.sh generates a random password.
       - CONFIG_WEB_USER=${CONFIG_WEB_USER:-admin}
       - CONFIG_WEB_PASSWORD=${CONFIG_WEB_PASSWORD:-dev-only-not-for-robots}
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
+    # No Docker socket: the webapp reaches Docker only through cmexa-control
+    # (docker-compose.prod.yml). Without it, Apply, map switching, the log
+    # viewer and the version badge report "not available" here.
 
   brickd:
     image: cmeresearch/brickd:1.0

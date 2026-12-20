@@ -34,6 +34,9 @@ jobs:
       - name: cmexa_install unit tests (render_config)
         run: python3 src/cmexa_install/scripts/test_render_config.py
 
+      - name: cmexa_install unit tests (cmexa-control)
+        run: python3 src/cmexa_install/control/test_cmexa_control.py
+
       - name: Merge docker/*.repos into one import file
         # Build a single .repos that unions hardware.repos + nav.repos so the
         # PR build exercises the exact SHAs that will land in the production
@@ -131,6 +134,41 @@ jobs:
       - name: Image size
         if: always()
         run: docker image ls cmexa-${{ matrix.target }}:smoke
+
+  # cmexa-control is built on the robot by deploy.sh (compose pull_policy:
+  # build); check that it builds for both arches and has what it runs.
+  control-image:
+    name: cmexa-control image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build (amd64 + arm64, no push)
+        uses: docker/build-push-action@v6
+        with:
+          context: ./control
+          platforms: linux/amd64,linux/arm64
+          push: false
+
+      - name: Build (amd64, load)
+        uses: docker/build-push-action@v6
+        with:
+          context: ./control
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: cmexa-control:ci
+
+      - name: docker compose, python3 + PyYAML and the service are in the image
+        run: |
+          docker run --rm --entrypoint sh cmexa-control:ci -c \
+            'docker compose version && python3 -c "import yaml" && python3 -m py_compile /usr/local/bin/cmexa_control.py'
 
   docker-build:
     name: docker multi-arch (no push)

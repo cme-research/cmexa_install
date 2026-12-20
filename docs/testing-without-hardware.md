@@ -68,8 +68,11 @@ other at all, so such a test proves nothing.
 `python manage.py test` in cmeresearch_amr_webcontrol. For browser checks, run
 the webapp container against a local mosquitto with
 `ROBOT_CONFIG_FILE` pointing at a test robot.yaml, and use Playwright
-(`mcr.microsoft.com/playwright` image). Container restarts from the webapp
-need the docker socket proxy; stub it in tests.
+(`mcr.microsoft.com/playwright` image). Container restarts, logs and versions
+go through cmexa-control (`control/`); the webapp tests mock its client. The
+service itself: `python3 control/test_cmexa_control.py`. End to end: run
+`control/cmexa_control.py` in its image with a scratch deploy dir and dummy
+containers, and the webapp with that socket volume mounted.
 
 ## Webots
 

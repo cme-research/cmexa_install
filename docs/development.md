@@ -61,7 +61,7 @@ cd cmeresearch_bringup && python3 -m pytest -q test
 | cmeresearch_msgs | `test/interface_hashes.yaml`: a changed message must update the hash on purpose |
 | mqtt_bridge | bridge and config tests |
 | cmeresearch_amr_webcontrol | `python manage.py test` (Django), own CI and docker build |
-| cmexa_install | `scripts/test_render_config.py`; PR CI builds the images and runs `docker/smoke_test.sh` |
+| cmexa_install | `scripts/test_render_config.py`, `control/test_cmexa_control.py`; PR CI builds the images and runs `docker/smoke_test.sh` |
 
 Tests that expect a known bug are marked `xfail`; don't "fix" them by deleting
 the marker without fixing the bug.

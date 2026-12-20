@@ -268,6 +268,13 @@ validate_version "WEBAPP_VERSION" "${WEBAPP_VERSION:-}"
 # Before the first docker compose call: the webapp's env_file must exist.
 ensure_web_secret
 
+# The webapp mounts only these from the deploy dir (not the whole dir, see
+# docker-compose.prod.yml). A missing file would be created by Docker as a
+# root-owned directory, so create them here. (Only if missing: an older
+# webapp may have created the log as root, and touch would fail on it.)
+[ -e config-audit.log ] || : > config-audit.log
+mkdir -p webapp-data
+
 COMPOSE_FILE="docker-compose.prod.yml"
 USE_NAV=false
 [ "${NAV_ENABLED:-false}" = true ] && USE_NAV=true
@@ -292,8 +299,17 @@ if ! $USE_NAV; then
   fi
 fi
 
+# The webapp used to reach Docker through a socket proxy (POST allowed, i.e.
+# root on this host for anyone who breaks into the webapp). cmexa-control
+# replaces it; remove the old container, compose no longer knows it.
+if docker ps -a --format '{{.Names}}' | grep -qx "cmexa-socket-proxy"; then
+  echo "==> Removing the old Docker socket proxy (replaced by cmexa-control)..."
+  docker rm -f cmexa-socket-proxy >/dev/null
+fi
+
 echo "==> Pulling images..."
-docker compose --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" "${PROFILE_ARGS[@]}" pull
+# --ignore-buildable: cmexa-control is built from this checkout, not pulled.
+docker compose --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" "${PROFILE_ARGS[@]}" pull --ignore-buildable
 
 echo "==> Starting services..."
 docker compose --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" "${PROFILE_ARGS[@]}" up -d
@@ -302,8 +318,11 @@ docker compose --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" "${PROFILE_ARGS[@]}
 # is bind-mounted from docker/mosquitto/bridge.conf. Neither bind-mount content
 # changes nor unchanged image digests trigger `up -d` to recreate. Force a
 # recreate so config edits actually reach the running container.
-echo "==> Recreating mosquitto to pick up bind-mounted config changes..."
-docker compose --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" "${PROFILE_ARGS[@]}" up -d --force-recreate --no-deps mosquitto
+# The webapp too: it mounts robot.yaml as a single file, i.e. that file's
+# inode. An editor that saves by rename (vim, sed -i) leaves the webapp on the
+# old content until the container is recreated.
+echo "==> Recreating mosquitto and the webapp to pick up bind-mounted file changes..."
+docker compose --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" "${PROFILE_ARGS[@]}" up -d --force-recreate --no-deps mosquitto webapp
 
 apply_web_password
 

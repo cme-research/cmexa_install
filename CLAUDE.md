@@ -32,6 +32,9 @@ Skills for these workflows are in `.claude/skills/`.
   (docs/coding.md; skills `ros2-cpp`, `ros2-python`).
 - Do not promote or release without the user's explicit request.
 - This repo is public: no IP addresses, passwords or SSH details in it.
+- The webapp gets no Docker access, not even read-only. Anything it needs from
+  Docker is a fixed action in `control/cmexa_control.py` (docs/architecture.md,
+  "Webapp ↔ Docker").
 - Test changes to launch files or configs in the released images before
   proposing them (see testing-without-hardware). Unit tests alone missed real
   bugs here more than once.
@@ -40,6 +43,7 @@ Skills for these workflows are in `.claude/skills/`.
 
 ```bash
 python3 scripts/test_render_config.py          # config compiler tests (run in CI)
+python3 control/test_cmexa_control.py          # cmexa-control tests (run in CI)
 bash -n deploy.sh
 docker run --rm -v "$PWD/docker/smoke_test.sh:/smoke_test.sh:ro" \
   ghcr.io/cme-research/cmexa_hardware:<tag> bash /smoke_test.sh hardware
