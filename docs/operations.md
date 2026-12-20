@@ -43,6 +43,18 @@ address with optional `:port`, `ros.dds_peers` at most 16 host names or IPv4
 addresses, plus launch file, map and image version names. `.compose.env` holds only single-quoted, allow-listed values, and
 deploy.sh parses it instead of sourcing it.
 
+### Hosts set up before the Docker deployment: old sudo rule
+
+Older hand-made setups copied `cmesudo` from cmeresearch_bringup into
+`/etc/sudoers.d`. It gave the user `robot` passwordless root through a script
+in its home directory (CRA S7) and was removed; the Docker deployment does not
+need it. Check once per robot and delete it:
+
+```bash
+sudo grep -rl 'cme_shutdown' /etc/sudoers.d /etc/sudoers   # shows the file, if any
+sudo rm -f /etc/sudoers.d/cmesudo && sudo visudo -c
+```
+
 ## Web login
 
 There is no default password. The first `deploy.sh` run on a host generates a
