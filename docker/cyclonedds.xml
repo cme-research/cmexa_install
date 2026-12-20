@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- DDS on the LAN (ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET, robot.yaml
+     ros.discovery_range), for RViz / ros2 CLI from a PC during service work.
+     Multicast is off, so discovery is unicast to the peers listed here.
+     ros_entrypoint.sh replaces the ROS_DDS_PEERS marker below with one <Peer>
+     per entry of robot.yaml ros.dds_peers (the PCs) and points CYCLONEDDS_URI
+     at the result; used as is, this file only finds participants on this host.
+     No addresses belong in this file: it is in a public repo. -->
 <CycloneDDS xmlns="https://cdds.io/config">
   <Domain>
     <General>
@@ -9,15 +16,9 @@
       <Peers>
         <!-- Same-host discovery: required because AllowMulticast=false. Without
              this, two participants in the same container (e.g. robot_state_publisher
-             and ros2_control_node) can't discover each other when none of the
-             host's interface IPs happens to match one of the peers below. -->
+             and ros2_control_node) can't discover each other. -->
         <Peer address="localhost"/>
-
-        <!-- Docker host -->
-        <Peer address="192.168.1.202"/>
-
-        <!-- Other machine running ROS 2 -->
-        <Peer address="192.168.1.78"/>
+        <!-- ROS_DDS_PEERS -->
       </Peers>
     </Discovery>
 

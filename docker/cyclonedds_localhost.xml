@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- DDS on this host only (ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST, the
+     default; robot.yaml ros.discovery_range). The hardware and nav containers
+     share the host network, so they find each other over loopback. Nothing is
+     sent to or accepted from the LAN. For RViz/ros2 CLI from a laptop set
+     ros.discovery_range: SUBNET (service work), which uses cyclonedds.xml. -->
+<CycloneDDS xmlns="https://cdds.io/config">
+  <Domain>
+    <General>
+      <Interfaces>
+        <NetworkInterface name="lo" multicast="false"/>
+      </Interfaces>
+      <AllowMulticast>false</AllowMulticast>
+    </General>
+
+    <Discovery>
+      <!-- Unicast discovery over loopback probes one port per participant
+           index; the rmw default (32) is too few for hardware + nav + CLI. -->
+      <ParticipantIndex>auto</ParticipantIndex>
+      <MaxAutoParticipantIndex>100</MaxAutoParticipantIndex>
+      <Peers>
+        <Peer address="127.0.0.1"/>
+      </Peers>
+    </Discovery>
+
+    <Tracing>
+      <Verbosity>severe</Verbosity>
+    </Tracing>
+  </Domain>
+</CycloneDDS>

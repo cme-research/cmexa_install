@@ -94,6 +94,12 @@ in bringup (`~/` = the instance prefix). Examples:
 | `~/base/odometry`, `~/base/robot_pose`, `~/robot_state`, `~/navigation/status` | … | from robot |
 | `~/map/status` | `/map_manager/status` (every 2 s) | from robot |
 
+From the fleet broker only `robot_cmd` reaches the robot: the fleet publishes on
+`cmeresearch/<instance>/cmd/robot_cmd` and the bridge in
+`docker/mosquitto/bridge.conf.template` delivers it locally as
+`cmeresearch/<instance>/robot_cmd`. Everything under `cmeresearch/<instance>/`
+goes out to the fleet broker.
+
 `mqtt_bridge` only reads `bridge1 … bridge<n_bridges>`; when adding a bridge,
 raise `n_bridges` (a bringup test checks it).
 

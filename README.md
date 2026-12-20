@@ -18,11 +18,11 @@ cmexa_install/
 ├── docker/
 │   ├── Dockerfile.hardware     # Hardware stack: ros2_control, stepper drivers, LiDAR, MQTT bridge
 │   ├── Dockerfile.nav          # Nav stack: nav2, slam_toolbox
-│   ├── cyclonedds.xml          # CycloneDDS config (required on Raspberry Pi aarch64)
+│   ├── cyclonedds.xml          # CycloneDDS SUBNET template (peers from robot.yaml ros.dds_peers)
 │   ├── ros_entrypoint.sh       # ROS2 entrypoint (honours ROBOT/ROS_DOMAIN_ID)
 │   └── mosquitto/
 │       ├── bridge.conf.template # Bridge config template (rendered per instance)
-│       └── bridge.conf          # Generated Mosquitto bridge config
+│       └── bridge.conf          # Generated Mosquitto bridge config (not in git)
 ├── docker-compose.yml          # Dev compose (local images)
 ├── docker-compose.prod.yml     # Production compose (ghcr.io images)
 ├── deploy.sh                   # Deploy script (see below)
@@ -103,6 +103,11 @@ bash deploy.sh --version jazzy-latest
 `deploy.sh` runs `setup.sh` automatically if no `robot.yaml` exists yet (seeding
 it from `robot.example.yaml` with the host-detected joystick GID).
 
+The first deploy also generates the webapp login password, stores it in
+`secrets/webapp.env` and prints it once (see
+[docs/operations.md](docs/operations.md#web-login); `--reset-web-password`
+makes a new one).
+
 ### Deploy a specific release
 
 ```bash
@@ -122,6 +127,7 @@ robot is selected at runtime, not by a separate image. Everything is driven by
 | `identity.robot` | ROS launch + description (`<robot>_hardware.launch.py`, `urdf/<robot>/`, `config/<robot>/`) and the container names `<robot>-hardware` / `<robot>-nav` |
 | `identity.instance` | MQTT topic prefix `cmeresearch/<instance>/…`, the rendered mosquitto `bridge.conf` routes, and the webapp config (`app_config.<instance>.json`) |
 | `ros.domain_id` | DDS domain for this robot's ROS 2 graph (hardware + nav). Default `12`. Give a second robot on the **same subnet** its own domain so the graphs don't cross-discover |
+| `mqtt.remote_broker` | Fleet broker the mosquitto bridge connects to, `<host>[:port]` (e.g. `<fleet-broker-host>:1883`). Empty: no fleet bridge, deploy.sh warns. Not shipped in this public repo, set it per robot ([docs/operations.md](docs/operations.md#fleet-broker-and-dds-peers-no-addresses-in-the-repo)) |
 
 Configure it either way:
 
@@ -197,7 +203,7 @@ http://<robot-ip>/        # port 80 redirects to 8000
 http://<robot-ip>:8000/   # Django app directly
 ```
 
-Find `<robot-ip>` with `hostname -I` on the Pi (the robot is normally `192.168.1.202` on the lab subnet).
+Find `<robot-ip>` with `hostname -I` on the Pi.
 
 The dashboard provides:
 
@@ -220,20 +226,34 @@ The webapp's **Navigation** page saves the map being recorded and loads saved ma
 
 By default you only see the robot through the web dashboard (MQTT). To inspect the **ROS 2 topics directly** from your laptop (`ros2 topic list`, `ros2 topic echo`, RViz, `rqt`, etc.) the PC has to join the same DDS network as the containers.
 
-The robot's containers run with this DDS configuration (`docker/ros_entrypoint.sh`):
+**DDS stays on the robot by default.** With `ros.discovery_range: LOCALHOST`
+(the default in `robot.yaml`) the containers use `docker/cyclonedds_localhost.xml`:
+loopback only, nothing on the LAN can see or publish to the ROS graph (e.g.
+`cmd_vel`). For service work set `ros.discovery_range: SUBNET` and run
+`bash deploy.sh`; set it back to `LOCALHOST` and redeploy when done. The
+settings below apply in SUBNET mode.
+
+In SUBNET mode the robot's containers run with this DDS configuration (`docker/ros_entrypoint.sh`):
 
 | Setting | Value | Why |
 |---|---|---|
 | `RMW_IMPLEMENTATION` | `rmw_cyclonedds_cpp` | All nodes use CycloneDDS; a PC on the default Fast DDS will **not** discover them |
 | `ROS_DOMAIN_ID` | `12` | Must match exactly or topics are invisible |
-| `ROS_AUTOMATIC_DISCOVERY_RANGE` | `SUBNET` | Discovery stays within the local subnet |
-| `CYCLONEDDS_URI` | `file:///cyclonedds.xml` | Multicast **disabled**, peers listed explicitly (see `docker/cyclonedds.xml`) |
+| `ROS_AUTOMATIC_DISCOVERY_RANGE` | `SUBNET` | From robot.yaml `ros.discovery_range` (default `LOCALHOST`: robot only) |
+| `CYCLONEDDS_URI` | `file:///tmp/cyclonedds_subnet.xml` | Multicast **disabled**; generated at start from `docker/cyclonedds.xml`: `localhost` plus one peer per entry of robot.yaml `ros.dds_peers` |
 
-Because multicast is off, your PC must be listed as a peer **and** must list the robot as a peer — discovery is unicast-only.
+Because multicast is off, discovery is unicast-only: your PC lists the robot as a peer, and the robot lists your PC in `ros.dds_peers`.
 
 ### 1. Prerequisites
 
-- Same subnet as the robot (e.g. `192.168.1.0/24`), reachable via `ping 192.168.1.202`.
+- Same subnet as the robot, reachable via `ping <robot-ip>`.
+- Your PC's IP (or host name) listed in the robot's `robot.yaml`, then `bash deploy.sh` on the robot:
+
+  ```yaml
+  ros:
+    discovery_range: SUBNET
+    dds_peers: [192.0.2.20]     # THIS PC's LAN IP (example address)
+  ```
 - ROS 2 **Jazzy** installed (`/opt/ros/jazzy`).
 - The CycloneDDS RMW:
 
@@ -243,11 +263,7 @@ Because multicast is off, your PC must be listed as a peer **and** must list the
 
 ### 2. Create a CycloneDDS config on the PC
 
-Copy `docker/cyclonedds.xml` from this repo to your home directory (the path the exports below point at) and adjust the peer list so it contains **the robot's IP and your PC's own IP**. Leave multicast disabled to match the robot:
-
-```bash
-cp docker/cyclonedds.xml ~/cyclonedds.xml
-```
+Create `~/cyclonedds.xml` (the path the exports below point at) with **the robot's IP and your PC's own IP** in the peer list (the addresses below are examples). Leave multicast disabled to match the robot:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -259,8 +275,8 @@ cp docker/cyclonedds.xml ~/cyclonedds.xml
     <Discovery>
       <Peers>
         <Peer address="localhost"/>
-        <Peer address="192.168.1.202"/>   <!-- the robot / docker host -->
-        <Peer address="192.168.1.78"/>    <!-- THIS PC's LAN IP -->
+        <Peer address="192.0.2.10"/>   <!-- the robot (<robot-ip>) -->
+        <Peer address="192.0.2.20"/>   <!-- THIS PC's LAN IP -->
       </Peers>
     </Discovery>
     <Tracing>
@@ -270,7 +286,7 @@ cp docker/cyclonedds.xml ~/cyclonedds.xml
 </CycloneDDS>
 ```
 
-> The robot's own `cyclonedds.xml` must in turn list your PC's IP under `<Peers>`. The shipped config already lists `192.168.1.78`; if your PC has a different IP, add it there too and redeploy (it is bind-mounted, so `bash deploy.sh` picks it up — mosquitto-style force-recreate not needed for the hardware/nav containers, just restart them).
+> The robot lists your PC through `ros.dds_peers` in its `robot.yaml` (step 1, then `bash deploy.sh`). No new image is needed; the containers write their peer list at start. (CycloneDDS also answers a PC that only lists the robot, but then discovery depends on the PC reaching out first; list both sides.)
 
 ### 3. Add the exports to your `~/.bashrc`
 
@@ -300,7 +316,7 @@ If `ros2 topic list` is empty:
 
 - **Domain mismatch** — confirm `echo $ROS_DOMAIN_ID` prints `12`.
 - **Wrong RMW** — confirm `echo $RMW_IMPLEMENTATION` is `rmw_cyclonedds_cpp`; a stale Fast DDS shell sees nothing.
-- **Peer/firewall** — your PC's IP must be in the robot's `cyclonedds.xml` peer list, and any host firewall must allow UDP in the 7400–7500 range on the subnet.
+- **Peer/firewall** — your PC's IP must be in the robot's `ros.dds_peers` (robot.yaml, then redeploy), and any host firewall must allow UDP in the 7400–7500 range on the subnet.
 - **Different subnet / VPN** — `SUBNET` discovery won't cross routers; be on the same L2 network as the robot.
 
 ---
