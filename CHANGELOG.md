@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.11.0](https://github.com/cme-research/cmexa_install/compare/jazzy-v0.10.0...jazzy-v0.11.0) (2026-12-20)
+
+
+### Neue Features
+
+* bump bringup, robot_state and stepper_driver for the software e-stop ([52c52eb](https://github.com/cme-research/cmexa_install/commit/52c52eba25246b83ba5e5b5ba2453f287db07a91))
+* bump bringup, robot_state and stepper_driver for the software e-stop ([3ab7d0b](https://github.com/cme-research/cmexa_install/commit/3ab7d0b35917b621fec485627f7d2e841e685291))
+* **mqtt:** accept robot_cmd from the fleet broker ([eacc74c](https://github.com/cme-research/cmexa_install/commit/eacc74c7c89c53fc3b0fffea5b5a3276148aad89))
+* **mqtt:** accept robot_cmd from the fleet broker ([2bdedf1](https://github.com/cme-research/cmexa_install/commit/2bdedf1fd33ba884552f9c5eb5768e22ed788f49))
+* promote software e-stop and CRA phase A to jazzy ([e730d20](https://github.com/cme-research/cmexa_install/commit/e730d20c88873b32c9a9b54b622ff01f5b9823ad))
+
+
+### Bug Fixes
+
+* **brickd:** listen on 127.0.0.1 only (S3) ([ec9007c](https://github.com/cme-research/cmexa_install/commit/ec9007c661b382aa32955228d4663c817a7bd3b1))
+* **config:** allow-list robot.yaml values, never source them (S5) ([fa98b37](https://github.com/cme-research/cmexa_install/commit/fa98b377d01dada179b378bdf11f270e50918c46))
+* **config:** no LAN addresses in the repo; fleet broker and DDS peers from robot.yaml ([a167025](https://github.com/cme-research/cmexa_install/commit/a167025e56eaf375ff4cda319e110deedf52104f))
+* **config:** no LAN addresses in the repo; fleet broker and DDS peers from robot.yaml ([e8d8191](https://github.com/cme-research/cmexa_install/commit/e8d81913181717ca8e11d91d66cc6578d0ec8cf9))
+* CRA phase A deploy side (web password, brickd, DDS, config injection) ([9253d2b](https://github.com/cme-research/cmexa_install/commit/9253d2bf9504d698954a025da805342864ce9279))
+* **dds:** keep ROS 2 discovery on the robot by default (S4) ([8fda3df](https://github.com/cme-research/cmexa_install/commit/8fda3df95de42698915574b52c50e7285c6862b1))
+* **deploy:** generate the web login password per robot (S2) ([a708ce6](https://github.com/cme-research/cmexa_install/commit/a708ce6082bccabc96771336c97c5ebea42bfe67))
+
 ## [0.10.0](https://github.com/cme-research/cmexa_install/compare/jazzy-v0.9.0...jazzy-v0.10.0) (2026-12-19)
 
 
