@@ -44,8 +44,7 @@ All on GitHub under `cme-research`, default branch `jazzy`, development on
 `docker-compose.prod.yml`, all `network_mode: host`, started by `deploy.sh`:
 
 ```
-mosquitto ─┬─ webapp (cmexa-webapp)
-           ├─ socket-proxy (lets the webapp restart containers)
+mosquitto ─┬─ webapp (cmexa-webapp) ── UNIX socket ── control (cmexa-control) ── Docker socket
            └─ hardware (<robot>-hardware) ── nav (<robot>-nav, profile "nav")
 brickd (cmexa-brickd, USB access to the TinkerForge bricks)
 ```
@@ -54,11 +53,43 @@ brickd (cmexa-brickd, USB access to the TinkerForge bricks)
 |---|---|
 | `<robot>-hardware` | ros2_control + cmexa_base, stepper drivers, LiDAR, twist_mux, joy2twist, mqtt_bridge, sm_robot, map_pose_node |
 | `<robot>-nav` | Nav2, slam_toolbox, map_manager, rosbridge (read-only `/map` for the webapp) |
-| `cmexa-webapp` | Django dashboard, talks to the robot only via MQTT |
+| `cmexa-webapp` | Django dashboard, talks to the robot only via MQTT; no Docker access |
+| `cmexa-control` | the only container with the Docker socket; fixed actions for the webapp (below) |
 | `mosquitto` | broker on 127.0.0.1 only, bridges to the fleet broker |
 
 Images: `ghcr.io/cme-research/cmexa_hardware|cmexa_nav|cmexa_brickd:<distro>-<version>`
 and `ghcr.io/cme-research/cmeresearch_amr_webcontrol:<distro>-<version>`. All public.
+`cmexa-control:local` is built on the robot by deploy.sh from `control/`
+(official `docker:cli` image + python3/PyYAML), never pulled.
+
+## Webapp ↔ Docker: cmexa-control
+
+The webapp is reachable from the LAN/VPN, so it must not be able to start
+containers: with the Docker API, any bug in it would be root on the robot. It
+has no Docker socket, CLI or compose. `control/cmexa_control.py` (container
+`cmexa-control`, `network_mode: none`) holds the socket and listens on
+`/run/cmexa-control/control.sock` (volume `control_run`, mode 660, group 64100;
+the webapp mounts it read-only and is in that group). No TCP port.
+
+| Action | Does | Webapp feature |
+|---|---|---|
+| `apply_config` | `scripts/render_config.py` (validates robot.yaml), then `compose up -d --no-deps --force-recreate mosquitto hardware`, and nav (profile `nav`) if it is running | config page "Apply & restart" |
+| `restart_nav` | render as above, then recreate only nav | load a map, start a new map |
+| `status` | state, image, created and revision labels of the stack's containers | version badge |
+| `logs` | `docker logs [-f] --tail <=1000` of an allow-listed container | log viewer |
+
+Requests are one JSON line; anything else (another action, an extra
+parameter, a container outside `cmexa-webapp`, `cmexa-brickd`, `mosquitto`,
+`<robot>-hardware`, `<robot>-nav`) is refused. Every request is logged to the
+container's stdout with the caller's uid/pid (`docker logs cmexa-control`).
+render_config runs as the owner of the deploy dir, so `.compose.env` and
+`bridge.conf` stay writable for deploy.sh.
+
+The webapp mounts only `robot.yaml`, `config-audit.log` and `webapp-data/` from
+the deploy dir, not the whole dir: cmexa-control runs the compose file and
+`scripts/render_config.py` from there as root, so the webapp must not be able
+to change them. It can still change robot.yaml, which is why render_config
+validates every value before anything is started.
 
 ## How a drive command reaches a wheel
 

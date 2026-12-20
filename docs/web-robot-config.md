@@ -32,7 +32,8 @@ sync by hand or by `deploy.sh`:
 We replace this with **one host-mounted file, `/robot/config/robot.yaml`**, that
 both the webapp and `deploy.sh` read and write. A **config page** in the webapp
 edits it; **"Apply"** re-renders the derived artifacts and restarts the affected
-containers via the Docker socket.
+containers through cmexa-control (the webapp has no Docker access; see
+architecture.md, "Webapp ↔ Docker").
 
 Two structural facts drive the design:
 
@@ -155,6 +156,13 @@ of the new scheme for existing hosts.
 
 ## 5. "Apply & Restart" — one-click via Docker socket
 
+> **Superseded (CRA S6).** The webapp no longer has any Docker access. The
+> socket proxy (POST + containers allowed, i.e. root on the host for anyone
+> who breaks into the webapp) is gone; a host-side agent in the spirit of the
+> variant below, `cmexa-control`, runs the fixed actions apply_config /
+> restart_nav / status / logs. Current design: architecture.md, "Webapp ↔
+> Docker: cmexa-control". The text below is the original design discussion.
+
 The webapp image **already ships the `docker` CLI** and already mounts
 `/var/run/docker.sock` (`:ro` today). Apply flow:
 
@@ -271,9 +279,8 @@ Backward compatible throughout: `deploy.sh --robot/--instance` keeps working
    positions are *physical* facts, not casual settings — keep them in
    launch/config or the `host:` block (read-only in the UI), not free-form web
    fields. Decide the exact boundary. *(Still open.)*
-7. **Socket-proxy vs host-agent for Apply.** Chosen: rw sock behind a
-   docker-socket-proxy (§5). The host-agent variant remains a recommended
-   alternative to evaluate before Phase 3 ships. *(Decision pending Phase 3.)*
+7. ~~**Socket-proxy vs host-agent for Apply.**~~ **Decided: host agent**
+   (`cmexa-control`, CRA S6); the socket proxy is removed.
 
 ---
 
