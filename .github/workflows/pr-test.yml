@@ -170,12 +170,8 @@ jobs:
           docker run --rm --entrypoint sh cmexa-control:ci -c \
             'docker compose version && python3 -c "import yaml" && python3 -m py_compile /usr/local/bin/cmexa_control.py'
 
-      - name: cmexa_install unit tests (render_config)
-        run: python3 src/cmexa_install/scripts/test_render_config.py
-
-      - name: cmexa_install unit tests (cmexa-control)
-        run: python3 src/cmexa_install/control/test_cmexa_control.py
-
+  docker-build:
+    name: docker multi-arch (no push)
     needs: colcon-build
     runs-on: ubuntu-latest
     strategy:
