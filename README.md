@@ -29,6 +29,7 @@ cmexa_install/
 ├── setup.sh                    # First-time host setup (seeds robot.yaml)
 ├── robot.example.yaml          # Config schema / template (copy to robot.yaml)
 ├── scripts/render_config.py    # robot.yaml -> compose env-file + bridge.conf
+├── control/                    # cmexa-control: the only service with the Docker socket
 ├── clone_repos.sh              # Clone all workspace repos via vcs
 └── cmexa_robot.repos           # vcs repos file
 ```
@@ -37,16 +38,17 @@ cmexa_install/
 
 ## Services
 
-The stack runs as five Docker services with a defined startup order:
+The stack runs as six Docker services with a defined startup order:
 
 ```
-mosquitto → webapp + brickd → hardware → nav
+control + mosquitto → webapp + brickd → hardware → nav
 ```
 
 | Service | Image | Description |
 |---|---|---|
 | `mosquitto` | `eclipse-mosquitto` | MQTT broker |
-| `webapp` | `ghcr.io/cme-research/cmeresearch_amr_webcontrol` | Django web dashboard |
+| `control` | `cmexa-control:local` (built from `control/`) | Docker actions for the webapp (Apply, nav restart, status, logs) |
+| `webapp` | `ghcr.io/cme-research/cmeresearch_amr_webcontrol` | Django web dashboard, no Docker access |
 | `brickd` | `cmeresearch/brickd` | TinkerForge brick daemon (USB hardware access) |
 | `hardware` | `ghcr.io/cme-research/cmexa_hardware` | ros2_control, stepper drivers, LiDAR, MQTT bridge |
 | `nav` | `ghcr.io/cme-research/cmexa_nav` | Nav2 + SLAM Toolbox |
@@ -84,13 +86,13 @@ live; boot-time settings (robot type, instance, DDS domain, nav mode) offer an
 **Apply & restart** button that re-renders the config and recreates the ROS
 containers.
 
-Apply talks to Docker through a **least-privilege `socket-proxy`** (bound to
-`127.0.0.1:2375`, not the LAN) — the webapp holds **no raw docker socket**. It
-runs `docker compose` against this deploy dir, which is bind-mounted into the
-webapp at its own host path (`DEPLOY_DIR`, set by `deploy.sh`) so compose paths
-resolve. Apply actions are written to `config-audit.log`. If the deploy dir
-isn't mounted (e.g. a manual `docker compose` without `deploy.sh`), the web
-Apply button no-ops with a message and you redeploy from the CLI instead.
+The webapp has **no Docker access**. Apply asks `cmexa-control` over a UNIX
+socket (no TCP port); that service holds the Docker socket and runs only fixed
+actions: render robot.yaml and recreate mosquitto + hardware (+ nav), restart
+nav, container status, container logs (docs/architecture.md, "Webapp ↔
+Docker"). Apply actions are written to `config-audit.log`. Without the control
+service (e.g. a manual `docker compose` of the dev file), the web Apply button
+no-ops with a message and you redeploy from the CLI instead.
 
 ### First deploy on a fresh host
 

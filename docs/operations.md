@@ -43,6 +43,37 @@ address with optional `:port`, `ros.dds_peers` at most 16 host names or IPv4
 addresses, plus launch file, map and image version names. `.compose.env` holds only single-quoted, allow-listed values, and
 deploy.sh parses it instead of sourcing it.
 
+## cmexa-control (Docker actions of the webapp)
+
+The webapp has no Docker access. Apply, map switching, the log viewer and the
+version badge go through the `cmexa-control` container (`control/`, built by
+deploy.sh on the robot), which only knows these fixed actions (see
+architecture.md). Each request is logged there:
+
+```bash
+docker logs --tail 50 cmexa-control     # {"action": "apply_config", "result": "ok", ...}
+```
+
+If it is not running, the webapp says "control service not available" and
+everything else keeps working; `bash deploy.sh` starts it again.
+
+**Robots deployed before this change** (once per robot):
+
+1. `git pull` and `bash deploy.sh` with a webapp version that has the control
+   client (cmeresearch_amr_webcontrol with "cmexa-control"). deploy.sh builds
+   and starts `cmexa-control`, removes the old `cmexa-socket-proxy` container,
+   creates `config-audit.log` / `webapp-data/` if missing and recreates the
+   webapp with its new mounts. The build needs the `docker:cli` base image
+   from Docker Hub once (internet, like any deploy).
+2. An older webapp image with this cmexa_install: Apply and map switching say
+   "not enabled", logs and versions show errors (it has no Docker access any
+   more). A new webapp image with an older cmexa_install: the same. Deploy both.
+3. `docker compose` must know `pull --ignore-buildable` (Compose v2.15 or
+   newer; `docker compose version`).
+4. `.compose.env` or `docker/mosquitto/bridge.conf` owned by root (an Apply in
+   the old webapp rendered them as root): `sudo chown $USER .compose.env
+   docker/mosquitto/bridge.conf` if deploy.sh reports "Permission denied".
+
 ## Web login
 
 There is no default password. The first `deploy.sh` run on a host generates a
@@ -123,6 +154,7 @@ docker exec -it cmexaiii-hardware bash             # ROS environment is sourced
   ros2 topic echo --once /cmexa_base/front_left/feedback
   ros2 topic hz /scan_combined                     # cmexamini: /scan
 docker compose --env-file .compose.env -f docker-compose.prod.yml --profile nav restart nav
+docker logs --tail 50 cmexa-control                # what the webapp asked Docker to do
 ```
 
 Robots must stand still before nav is restarted or a map is switched.
@@ -149,6 +181,8 @@ Robots must stand still before nav is restarted or a map is switched.
 | Robot at the wrong place after loading a map | it was not at the map's start point when nav started |
 | `/dev/input/js0` is a folder | udev rule `KERNEL=="js[0-9]*", MODE="0666"` in `/etc/udev/rules.d/99-joystick.rules` |
 | brickd finds no bricks | the `cmexa-brickd` container must run privileged with `/dev/bus/usb` |
+| Webapp: "control service not available" | `cmexa-control` not running: `docker logs cmexa-control`, then `bash deploy.sh` |
+| Webapp still shows the old robot.yaml after editing it on the host | the editor replaced the file (new inode); `bash deploy.sh` recreates the webapp |
 
 Every change to a robot (deploy, restart, robot.yaml edit) is done only on
 explicit request: someone may be working with it.
